@@ -26,6 +26,25 @@ const CATEGORY_ICONS = {
   govt: FileCheck2,
 };
 
+const SECTOR_THEMES = {
+  hospital: {
+    icon: 'from-sky-500/20 to-cyan-500/15 border-sky-500/25 text-sky-600',
+    card: 'from-sky-50/85 via-white/80 to-cyan-50/70 border-sky-200/75',
+  },
+  bank: {
+    icon: 'from-indigo-500/20 to-violet-500/15 border-indigo-500/25 text-indigo-600',
+    card: 'from-indigo-50/85 via-white/80 to-violet-50/70 border-indigo-200/75',
+  },
+  ration: {
+    icon: 'from-teal-500/20 to-emerald-500/15 border-teal-500/25 text-teal-600',
+    card: 'from-teal-50/85 via-white/80 to-emerald-50/70 border-teal-200/75',
+  },
+  govt: {
+    icon: 'from-amber-500/20 to-orange-500/15 border-amber-500/25 text-amber-600',
+    card: 'from-amber-50/85 via-white/80 to-orange-50/70 border-amber-200/75',
+  },
+};
+
 const CROWD_STYLES = {
   High: 'bg-rose-500/12 text-rose-700 border-rose-500/25',
   Medium: 'bg-amber-500/12 text-amber-700 border-amber-500/25',
@@ -156,16 +175,19 @@ export default function DiscoverView({ onSelectCentre }) {
             const openCounters = centre.counters.filter((c) => c.status === 'open').length;
             const totalQueue = centre.counters.reduce((s, c) => s + c.queueCount, 0);
 
+            const sectorTheme = SECTOR_THEMES[centre.category] || SECTOR_THEMES.hospital;
             return (
               <div
                 key={centre.id}
-                className="glass glass-card-hover rounded-3xl p-4 sm:p-5 flex flex-col justify-between"
+                className={`glass glass-card-hover rounded-3xl p-4 sm:p-5 flex flex-col justify-between bg-gradient-to-br ${sectorTheme.card}`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500/15 to-indigo-500/15 border border-sky-500/20 flex items-center justify-center shrink-0">
-                        <Icon className="w-5 h-5 text-sky-600" />
+                      <div
+                        className={`w-11 h-11 rounded-2xl bg-gradient-to-br border flex items-center justify-center shrink-0 ${sectorTheme.icon}`}
+                      >
+                        <Icon className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
                         <h3 className="font-bold text-base text-slate-900 truncate">

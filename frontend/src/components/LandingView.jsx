@@ -79,40 +79,78 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
     <div className="space-y-6">
       {/* Hero Section */}
       <motion.section
-        initial={{ opacity: 0, y: 14 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="glass-strong rounded-3xl p-6 sm:p-10 relative overflow-hidden"
+        transition={{ duration: 0.18 }}
+        className="glass-strong rounded-3xl p-6 sm:p-9 relative overflow-hidden"
       >
-        <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/12 border border-sky-500/25 text-sky-700 text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5" />
-            {t.heroBadge}
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight mt-4 leading-[1.12]">
-            {t.heroTitlePrefix}{' '}
-            <span className="bg-gradient-to-r from-sky-600 via-indigo-600 to-teal-600 bg-clip-text text-transparent">
-              QueueLess
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/12 border border-sky-500/25 text-sky-700 text-xs font-bold">
+              <Sparkles className="w-3.5 h-3.5" />
+              {t.heroBadge}
             </span>
-          </h1>
-          <p className="text-sm sm:text-base text-slate-600 mt-3 leading-relaxed">
-            {t.heroSub}
-          </p>
+            <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight mt-4 leading-[1.12]">
+              {t.heroTitlePrefix}{' '}
+              <span className="bg-gradient-to-r from-sky-600 via-indigo-600 to-teal-600 bg-clip-text text-transparent">
+                QueueLess
+              </span>
+            </h1>
+            <p className="text-sm sm:text-base text-slate-600 mt-3 leading-relaxed">
+              {t.heroSub}
+            </p>
 
-          <div className="mt-6 flex flex-col sm:flex-row gap-3">
-            <button
-              onClick={onEnterApp}
-              className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500 text-white font-extrabold text-sm shadow-lg shadow-sky-500/25 hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2"
-            >
-              {t.launchAppBtn}
-              <ArrowRight className="w-4 h-4" />
-            </button>
-            <button
-              onClick={onOpenAdmin}
-              className="px-6 py-3.5 rounded-2xl glass-pill text-slate-800 font-bold text-sm hover:bg-white transition flex items-center justify-center gap-2"
-            >
-              <BellRing className="w-4 h-4 text-indigo-600" />
-              {t.operatorConsoleBtn}
-            </button>
+            <div className="mt-6 flex flex-col sm:flex-row gap-3">
+              <button
+                onClick={onEnterApp}
+                className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500 text-white font-extrabold text-sm shadow-lg shadow-sky-500/25 hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2"
+              >
+                {t.launchAppBtn}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                onClick={onOpenAdmin}
+                className="hidden sm:inline-flex px-6 py-3.5 rounded-2xl glass-pill text-slate-800 font-bold text-sm hover:bg-white transition items-center justify-center gap-2"
+              >
+                <BellRing className="w-4 h-4 text-indigo-600" />
+                {t.operatorConsoleBtn}
+              </button>
+            </div>
+          </div>
+
+          {/* Floating Live Token Preview Card */}
+          <div className="lg:col-span-5">
+            <div className="rounded-3xl bg-white/80 border border-white shadow-xl shadow-sky-900/10 p-5 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
+                  Live Smart Token
+                </span>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  92% AI Confidence
+                </span>
+              </div>
+
+              <div className="flex items-baseline justify-between">
+                <div>
+                  <p className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                    OPD-024
+                  </p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    District Civil Hospital · Counter 2
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-slate-500">Est. Wait</p>
+                  <p className="text-lg font-extrabold text-sky-600">14–18m</p>
+                </div>
+              </div>
+
+              <div className="border-t border-dashed border-slate-200 pt-3 flex items-center justify-between text-xs">
+                <span className="text-slate-600 font-semibold">Currently Serving: OPD-019</span>
+                <span className="text-indigo-600 font-bold">5 ahead</span>
+              </div>
+            </div>
           </div>
         </div>
       </motion.section>

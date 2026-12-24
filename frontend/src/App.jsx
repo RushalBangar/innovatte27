@@ -58,7 +58,7 @@ function AppShell() {
   };
 
   return (
-    <div className="min-h-screen pb-28 relative">
+    <div className="min-h-screen pb-24 md:pb-10 relative">
       <AmbientBackground />
       <TopBar
         onOpenAuth={() => setAuthOpen(true)}

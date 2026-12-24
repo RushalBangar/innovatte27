@@ -120,10 +120,11 @@ export default function MyTokenView({ onGoDiscover }) {
             </motion.div>
           )}
 
-          {/* Digital Token Pass */}
+          {/* Digital Token Pass (Boarding-Pass Style) */}
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.14 }}
             className="glass-strong rounded-3xl p-5 sm:p-6 relative overflow-hidden"
           >
             <div className="flex items-center justify-between">
@@ -152,6 +153,13 @@ export default function MyTokenView({ onGoDiscover }) {
               <p className="text-xs text-slate-500">
                 {activeUserToken.department} · {counter?.name || activeUserToken.counterId}
               </p>
+            </div>
+
+            {/* Perforated Ticket Divider with Notches */}
+            <div className="relative my-5 flex items-center">
+              <div className="w-5 h-5 rounded-full bg-[#eef6ff] border border-slate-200/80 -ml-7 shrink-0" />
+              <div className="flex-1 border-t-2 border-dashed border-slate-300/80 mx-2" />
+              <div className="w-5 h-5 rounded-full bg-[#eef6ff] border border-slate-200/80 -mr-7 shrink-0" />
             </div>
 
             {/* Grace Period Countdown when Serving */}

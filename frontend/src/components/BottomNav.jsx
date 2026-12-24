@@ -1,35 +1,32 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Home, Compass, Ticket, Shield, Crown, BarChart3, MonitorSmartphone } from 'lucide-react';
+import { Home, Compass, Ticket, BarChart3 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 
 export default function BottomNav({ activeTab, setActiveTab }) {
   const { t, activeUserToken, setRole } = useQueue();
 
+  // Mobile bottom nav: Citizen-only, 4 spacious tabs (no Admin/Super/Kiosk clutter)
   const navItems = [
-    { id: 'landing', label: t.home, icon: Home, role: 'citizen' },
-    { id: 'discover', label: t.discover, icon: Compass, role: 'citizen' },
+    { id: 'landing', label: t.home, icon: Home },
+    { id: 'discover', label: t.discover, icon: Compass },
     {
       id: 'token',
       label: t.myToken,
       icon: Ticket,
-      role: 'citizen',
       badge: activeUserToken ? 1 : 0,
     },
-    { id: 'admin', label: t.admin, icon: Shield, role: 'admin' },
-    { id: 'super_admin', label: t.superAdmin, icon: Crown, role: 'super_admin' },
-    { id: 'analytics', label: t.analytics, icon: BarChart3, role: 'analytics' },
-    { id: 'kiosk', label: t.kiosk, icon: MonitorSmartphone, role: 'kiosk' },
+    { id: 'analytics', label: t.analytics, icon: BarChart3 },
   ];
 
   const handleSelect = (item) => {
+    setRole(item.id === 'analytics' ? 'analytics' : 'citizen');
     setActiveTab(item.id);
-    setRole(item.role);
   };
 
   return (
-    <nav className="fixed bottom-3 left-3 right-3 z-40 sm:bottom-5 pointer-events-none">
-      <div className="max-w-lg mx-auto glass-strong rounded-2xl p-1.5 flex items-center justify-between pointer-events-auto">
+    <nav className="md:hidden fixed bottom-3 left-3 right-3 z-40 pointer-events-none">
+      <div className="max-w-md mx-auto glass-strong rounded-2xl p-1.5 flex items-center justify-between pointer-events-auto">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
