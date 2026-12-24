@@ -8,12 +8,43 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['pwa-icon.svg', 'pwa-maskable.svg'],
+      workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'pages-cache',
+              networkTimeoutSeconds: 3,
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24,
+              },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/.*\.(js|css|woff2?)$/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'assets-cache',
+              expiration: {
+                maxEntries: 40,
+                maxAgeSeconds: 60 * 60 * 24 * 7,
+              },
+            },
+          },
+        ],
+      },
       manifest: {
         name: 'QueueLess — AI Public Queue Management',
         short_name: 'QueueLess',
-        description: 'Skip the line at hospitals, banks, ration stores & government offices with AI wait-time predictions.',
-        theme_color: '#0f172a',
-        background_color: '#0b1120',
+        description:
+          'Skip the line at hospitals, banks, ration stores & government offices with AI wait-time predictions.',
+        theme_color: '#f0f6ff',
+        background_color: '#eef6ff',
         display: 'standalone',
         orientation: 'portrait-primary',
         start_url: '/',
@@ -22,16 +53,16 @@ export default defineConfig({
             src: 'pwa-icon.svg',
             sizes: '192x192 512x512',
             type: 'image/svg+xml',
-            purpose: 'any'
+            purpose: 'any',
           },
           {
             src: 'pwa-maskable.svg',
             sizes: '512x512',
             type: 'image/svg+xml',
-            purpose: 'maskable'
-          }
-        ]
-      }
-    })
-  ]
+            purpose: 'maskable',
+          },
+        ],
+      },
+    }),
+  ],
 })
