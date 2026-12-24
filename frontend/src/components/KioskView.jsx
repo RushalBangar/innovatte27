@@ -1,0 +1,158 @@
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import { QRCodeSVG } from 'qrcode.react';
+import { MonitorSmartphone, Printer, CheckCircle2, RotateCcw } from 'lucide-react';
+import { useQueue } from '../context/QueueContext';
+
+export default function KioskView() {
+  const { centres, bookToken, t } = useQueue();
+  const [centreId, setCentreId] = useState(centres[0].id);
+  const [visitorName, setVisitorName] = useState('');
+  const [priority, setPriority] = useState('standard');
+  const [issuedToken, setIssuedToken] = useState(null);
+
+  const centre = centres.find((c) => c.id === centreId) || centres[0];
+
+  const handleIssue = (e) => {
+    e.preventDefault();
+    const created = bookToken({
+      centreId: centre.id,
+      departmentId: centre.departments[0].id,
+      visitorName: visitorName.trim() || 'Walk-in Visitor',
+      priority,
+      isWalkIn: true,
+    });
+    if (created) {
+      setIssuedToken(created);
+      setVisitorName('');
+    }
+  };
+
+  return (
+    <div className="max-w-lg mx-auto space-y-4">
+      <div className="glass-strong rounded-3xl p-5 sm:p-6">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-teal-500/15 border border-teal-500/30 flex items-center justify-center">
+            <MonitorSmartphone className="w-6 h-6 text-teal-600" />
+          </div>
+          <div>
+            <h2 className="text-lg font-extrabold text-slate-900">{t.walkInKiosk}</h2>
+            <p className="text-xs text-slate-500">
+              For citizens without smartphones — instant digital/printed token
+            </p>
+          </div>
+        </div>
+
+        {issuedToken ? (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="mt-6 glass rounded-3xl p-5 text-center border-emerald-500/35"
+          >
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+              Token Issued Successfully
+            </span>
+            <h3 className="text-4xl font-extrabold text-slate-900 mt-1">
+              {issuedToken.tokenNumber}
+            </h3>
+            <p className="text-xs text-slate-600 mt-1">
+              {issuedToken.centreName} · Counter {issuedToken.counterId}
+            </p>
+
+            <div className="my-4 inline-block p-3 rounded-2xl bg-white border border-slate-200 shadow-sm">
+              <QRCodeSVG value={issuedToken.tokenNumber} size={110} />
+            </div>
+
+            <p className="text-sm font-bold text-sky-700">
+              Est. Wait: {issuedToken.estMinWait}–{issuedToken.estMaxWait} mins
+            </p>
+
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <button
+                onClick={() => window.print()}
+                className="py-2.5 rounded-xl glass-pill text-xs font-bold text-slate-800 flex items-center justify-center gap-1.5 hover:bg-white transition"
+              >
+                <Printer className="w-4 h-4" />
+                Print Slip
+              </button>
+              <button
+                onClick={() => setIssuedToken(null)}
+                className="py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-sky-500 transition"
+              >
+                <RotateCcw className="w-4 h-4" />
+                Next Visitor
+              </button>
+            </div>
+          </motion.div>
+        ) : (
+          <form onSubmit={handleIssue} className="mt-5 space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                Service Centre
+              </label>
+              <select
+                value={centreId}
+                onChange={(e) => setCentreId(e.target.value)}
+                className="w-full glass-input rounded-xl px-3.5 py-3 text-sm font-semibold"
+              >
+                {centres.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                Visitor Name (or Phone)
+              </label>
+              <input
+                type="text"
+                value={visitorName}
+                onChange={(e) => setVisitorName(e.target.value)}
+                placeholder="e.g. Mohan Deshmukh"
+                className="w-full glass-input rounded-xl px-3.5 py-3 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                Category
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { id: 'standard', label: 'Standard' },
+                  { id: 'elderly', label: 'Elderly (60+)' },
+                  { id: 'pwd', label: 'PwD Priority' },
+                  { id: 'emergency', label: 'Urgent Triage' },
+                ].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPriority(p.id)}
+                    className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition ${
+                      priority === p.id
+                        ? 'bg-teal-500/15 border-teal-500/50 text-teal-900'
+                        : 'bg-white/60 border-slate-200/80 text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-500 to-sky-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md shadow-teal-500/20 hover:brightness-110 transition"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              Generate Walk-in Token
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,23 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python (for Step 2+)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

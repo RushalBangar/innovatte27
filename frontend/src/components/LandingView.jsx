@@ -1,0 +1,254 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import {
+  Sparkles,
+  ArrowRight,
+  Clock,
+  BrainCircuit,
+  Building2,
+  Landmark,
+  ShoppingBasket,
+  FileCheck2,
+  ShieldCheck,
+  BellRing,
+  MonitorSmartphone,
+  Globe,
+} from 'lucide-react';
+
+export default function LandingView({ onEnterApp, onOpenAdmin }) {
+  const steps = [
+    {
+      num: '01',
+      title: 'Select Service Centre',
+      desc: 'Find nearby hospitals, banks, ration stores, or RTO offices with live crowd levels.',
+    },
+    {
+      num: '02',
+      title: 'Book Smart Token',
+      desc: 'Get an instant QR token assigned to the fastest counter via AI load balancing.',
+    },
+    {
+      num: '03',
+      title: 'Track Live Wait Time',
+      desc: 'See people ahead, currently serving token, and ML-predicted wait range.',
+    },
+    {
+      num: '04',
+      title: 'Arrive Just in Time',
+      desc: 'Receive turn-approaching alerts so you never waste hours in crowded lobbies.',
+    },
+  ];
+
+  const aiFeatures = [
+    {
+      icon: Clock,
+      title: 'AI Wait-Time Prediction',
+      desc: 'Predicts realistic wait ranges with confidence scores using queue depth, active counters, and time-of-day patterns.',
+      color: 'text-sky-600',
+    },
+    {
+      icon: BrainCircuit,
+      title: 'Peak-Hour Forecasting',
+      desc: 'Identifies high-crowd hours across hospitals, banks, and ration centres so citizens can plan visits.',
+      color: 'text-indigo-600',
+    },
+    {
+      icon: ShieldCheck,
+      title: 'Priority & Triage Support',
+      desc: 'Dedicated priority handling for elderly citizens, persons with disabilities, and verified medical triage.',
+      color: 'text-emerald-600',
+    },
+    {
+      icon: MonitorSmartphone,
+      title: 'Walk-In Kiosk & No-Show AI',
+      desc: 'Reception kiosk mode for citizens without smartphones, plus ML no-show risk scoring for admins.',
+      color: 'text-teal-600',
+    },
+  ];
+
+  const sectors = [
+    { icon: Building2, name: 'Government Hospitals', sub: 'OPD, Blood Lab & Pharmacy' },
+    { icon: Landmark, name: 'Public & Rural Banks', sub: 'Cash, KYC & Pension Desks' },
+    { icon: ShoppingBasket, name: 'Ration (Rashan) Stores', sub: 'Grain Distribution & e-KYC' },
+    { icon: FileCheck2, name: 'Govt & RTO Offices', sub: 'Licenses & Document Seva' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Hero Section */}
+      <motion.section
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="glass-strong rounded-3xl p-6 sm:p-10 relative overflow-hidden"
+      >
+        <div className="max-w-2xl">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/12 border border-sky-500/25 text-sky-700 text-xs font-bold">
+            <Sparkles className="w-3.5 h-3.5" />
+            AI-Powered Civic Queue Platform
+          </span>
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight mt-4 leading-[1.12]">
+            Wait Smarter, Not Harder.{' '}
+            <span className="bg-gradient-to-r from-sky-600 via-indigo-600 to-teal-600 bg-clip-text text-transparent">
+              QueueLess
+            </span>
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 mt-3 leading-relaxed">
+            An AI-powered digital queue management platform that eliminates overcrowding at
+            hospitals, banks, ration distributors, and government offices with real-time
+            wait predictions and smart counter routing.
+          </p>
+
+          <div className="mt-6 flex flex-col sm:flex-row gap-3">
+            <button
+              onClick={onEnterApp}
+              className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500 text-white font-extrabold text-sm shadow-lg shadow-sky-500/25 hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2"
+            >
+              Launch Live App &amp; Book Token
+              <ArrowRight className="w-4 h-4" />
+            </button>
+            <button
+              onClick={onOpenAdmin}
+              className="px-6 py-3.5 rounded-2xl glass-pill text-slate-800 font-bold text-sm hover:bg-white transition flex items-center justify-center gap-2"
+            >
+              <BellRing className="w-4 h-4 text-indigo-600" />
+              Operator &amp; AI Console
+            </button>
+          </div>
+        </div>
+      </motion.section>
+
+      {/* Sectors */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {sectors.map((sec, idx) => {
+          const Icon = sec.icon;
+          return (
+            <motion.div
+              key={sec.name}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.05 }}
+              className="glass rounded-3xl p-4"
+            >
+              <div className="w-10 h-10 rounded-2xl bg-sky-500/12 border border-sky-500/20 flex items-center justify-center">
+                <Icon className="w-5 h-5 text-sky-600" />
+              </div>
+              <h3 className="font-bold text-sm text-slate-900 mt-3">{sec.name}</h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">{sec.sub}</p>
+            </motion.div>
+          );
+        })}
+      </section>
+
+      {/* How It Works */}
+      <section className="glass rounded-3xl p-5 sm:p-7">
+        <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
+          How QueueLess Works
+        </h2>
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {steps.map((st) => (
+            <div
+              key={st.num}
+              className="rounded-2xl bg-white/65 border border-slate-200/80 p-4"
+            >
+              <span className="text-xs font-extrabold text-sky-600">{st.num}</span>
+              <h3 className="font-bold text-sm text-slate-900 mt-1">{st.title}</h3>
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">{st.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* AI Capabilities */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        {aiFeatures.map((feat, idx) => {
+          const Icon = feat.icon;
+          return (
+            <motion.div
+              key={feat.title}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.05 }}
+              className="glass glass-card-hover rounded-3xl p-5 flex items-start gap-3.5"
+            >
+              <div className="w-11 h-11 rounded-2xl bg-white/80 border border-slate-200 flex items-center justify-center shrink-0">
+                <Icon className={`w-5 h-5 ${feat.color}`} />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm sm:text-base text-slate-900">
+                  {feat.title}
+                </h3>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">{feat.desc}</p>
+              </div>
+            </motion.div>
+          );
+        })}
+      </section>
+
+      {/* Industries & Product Footer */}
+      <footer className="glass-strong rounded-3xl p-5 sm:p-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pb-6 border-b border-slate-200/80">
+          {/* Brand */}
+          <div>
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 via-indigo-500 to-teal-500 flex items-center justify-center shadow-sm">
+                <Sparkles className="w-4 h-4 text-white" />
+              </div>
+              <span className="font-extrabold text-base text-slate-900">QueueLess</span>
+            </div>
+            <p className="text-xs text-slate-600 mt-2.5 leading-relaxed">
+              Enterprise-grade AI queue intelligence for public services, reducing wait-time
+              uncertainty and lobby overcrowding.
+            </p>
+          </div>
+
+          {/* Industries Served */}
+          <div>
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-2.5">
+              Industries Served
+            </h3>
+            <ul className="space-y-1.5 text-xs text-slate-600">
+              <li>Hospitals &amp; Diagnostic Labs</li>
+              <li>Public &amp; Commercial Banks</li>
+              <li>Ration (PDS) Distribution Centres</li>
+              <li>Government &amp; RTO Offices</li>
+            </ul>
+          </div>
+
+          {/* Platform Capabilities */}
+          <div>
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-2.5">
+              Platform
+            </h3>
+            <ul className="space-y-1.5 text-xs text-slate-600">
+              <li>AI Wait-Time &amp; Crowd Forecasting</li>
+              <li>Smart Counter Load Balancing</li>
+              <li>Walk-In Kiosk &amp; QR Verification</li>
+              <li>Priority &amp; Medical Triage Routing</li>
+            </ul>
+          </div>
+
+          {/* Accessibility & Standards */}
+          <div>
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-2.5">
+              Standards &amp; Access
+            </h3>
+            <ul className="space-y-1.5 text-xs text-slate-600">
+              <li className="flex items-center gap-1.5">
+                <Globe className="w-3.5 h-3.5 text-sky-600" />
+                English, Hindi &amp; Marathi UI
+              </li>
+              <li>Mobile-First Installable PWA</li>
+              <li>Offline-Resilient Token Fallback</li>
+              <li>Firebase OAuth &amp; Role Access</li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span>QueueLess — AI Public Queue Management Platform</span>
+          <span>© 2026–2027 QueueLess Systems · All Rights Reserved</span>
+        </div>
+      </footer>
+    </div>
+  );
+}
