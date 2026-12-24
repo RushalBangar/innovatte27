@@ -8,6 +8,7 @@ import DiscoverView from './components/DiscoverView';
 import LandingView from './components/LandingView';
 import MyTokenView from './components/MyTokenView';
 import AdminView from './components/AdminView';
+import SuperAdminView from './components/SuperAdminView';
 import AnalyticsView from './components/AnalyticsView';
 import KioskView from './components/KioskView';
 import BookTokenModal from './components/BookTokenModal';
@@ -24,9 +25,10 @@ function AppShell() {
   // Sync top-bar role switcher with activeTab
   useEffect(() => {
     if (role === 'admin') setActiveTab('admin');
+    else if (role === 'super_admin') setActiveTab('super_admin');
     else if (role === 'analytics') setActiveTab('analytics');
     else if (role === 'kiosk') setActiveTab('kiosk');
-    else if (role === 'citizen' && ['admin', 'analytics', 'kiosk'].includes(activeTab)) {
+    else if (role === 'citizen' && ['admin', 'super_admin', 'analytics', 'kiosk'].includes(activeTab)) {
       setActiveTab('discover');
     }
   }, [role]);
@@ -87,6 +89,7 @@ function AppShell() {
               <MyTokenView onGoDiscover={() => setActiveTab('discover')} />
             )}
             {activeTab === 'admin' && <AdminView />}
+            {activeTab === 'super_admin' && <SuperAdminView />}
             {activeTab === 'analytics' && <AnalyticsView />}
             {activeTab === 'kiosk' && <KioskView />}
           </motion.div>

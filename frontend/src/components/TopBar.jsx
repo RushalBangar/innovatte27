@@ -7,7 +7,8 @@ export default function TopBar({ onOpenAuth, installPrompt, onInstall, onGoHome 
 
   const roles = [
     { id: 'citizen', label: 'Citizen' },
-    { id: 'admin', label: 'Admin' },
+    { id: 'admin', label: 'Centre Admin' },
+    { id: 'super_admin', label: 'Super Admin' },
     { id: 'analytics', label: 'AI' },
     { id: 'kiosk', label: 'Kiosk' },
   ];

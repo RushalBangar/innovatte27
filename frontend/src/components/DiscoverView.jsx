@@ -47,6 +47,7 @@ export default function DiscoverView({ onSelectCentre }) {
 
   const filtered = useMemo(() => {
     return centres.filter((c) => {
+      if (c.active === false) return false;
       const matchesCat = category === 'all' || c.category === category;
       const q = search.trim().toLowerCase();
       const matchesQuery =

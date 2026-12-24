@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   Play,
@@ -9,16 +9,40 @@ import {
   Sparkles,
   Users,
   AlertTriangle,
+  Lock,
+  Plus,
 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 import { predictWaitAndCounter } from '../data/mockData';
 
 export default function AdminView() {
-  const { centres, tokens, advanceCounter, toggleCounterStatus, pushToast } = useQueue();
-  const [selectedCentreId, setSelectedCentreId] = useState(centres[0].id);
-  const [verifyInput, setVerifyInput] = useState('');
+  const {
+    centres,
+    tokens,
+    role,
+    user,
+    advanceCounter,
+    toggleCounterStatus,
+    addCounterToCentre,
+    pushToast,
+  } = useQueue();
 
-  const centre = centres.find((c) => c.id === selectedCentreId) || centres[0];
+  const isSuperAdmin = role === 'super_admin';
+  const scopedCentreId = user?.assignedCentreId || centres[0].id;
+  const [selectedCentreId, setSelectedCentreId] = useState(scopedCentreId);
+  const [verifyInput, setVerifyInput] = useState('');
+  const [newCounterName, setNewCounterName] = useState('');
+
+  useEffect(() => {
+    if (!isSuperAdmin) {
+      setSelectedCentreId(scopedCentreId);
+    }
+  }, [isSuperAdmin, scopedCentreId]);
+
+  const centre =
+    centres.find((c) => c.id === (isSuperAdmin ? selectedCentreId : scopedCentreId)) ||
+    centres[0];
+
   const centreTokens = tokens.filter(
     (tk) => tk.centreId === centre.id && tk.status === 'waiting'
   );
@@ -28,7 +52,9 @@ export default function AdminView() {
     e.preventDefault();
     const code = verifyInput.trim().toUpperCase();
     if (!code) return;
-    const found = tokens.find((tk) => tk.tokenNumber.toUpperCase() === code);
+    const found = tokens.find(
+      (tk) => tk.tokenNumber.toUpperCase() === code && tk.centreId === centre.id
+    );
     if (found) {
       pushToast(
         `Verified: ${found.tokenNumber}`,
@@ -36,30 +62,57 @@ export default function AdminView() {
         'success'
       );
     } else {
-      pushToast('Token Not Found', `No active token matching "${code}"`, 'warning');
+      pushToast('Token Not Found', `No active token "${code}" for ${centre.name}`, 'warning');
     }
     setVerifyInput('');
   };
 
+  const handleAddCounter = (e) => {
+    e.preventDefault();
+    if (!newCounterName.trim()) return;
+    addCounterToCentre(centre.id, newCounterName);
+    setNewCounterName('');
+  };
+
   return (
     <div className="space-y-4">
-      {/* Centre Selector & QR Verify */}
+      {/* Centre Scope Header & QR Verify */}
       <div className="glass rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex-1">
-          <label className="text-[11px] font-bold uppercase tracking-wider text-sky-600 block mb-1.5">
-            Managing Service Centre
-          </label>
-          <select
-            value={selectedCentreId}
-            onChange={(e) => setSelectedCentreId(e.target.value)}
-            className="w-full md:w-80 glass-input rounded-xl px-3.5 py-2.5 text-sm font-semibold"
-          >
-            {centres.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.category})
-              </option>
-            ))}
-          </select>
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
+              {isSuperAdmin ? 'Super Admin View · Any Centre' : 'Centre Admin · Scoped Access'}
+            </span>
+            {!isSuperAdmin && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/12 text-indigo-700 border border-indigo-500/25">
+                <Lock className="w-2.5 h-2.5" />
+                {centre.category.toUpperCase()} ONLY
+              </span>
+            )}
+          </div>
+
+          {isSuperAdmin ? (
+            <select
+              value={selectedCentreId}
+              onChange={(e) => setSelectedCentreId(e.target.value)}
+              className="w-full md:w-80 glass-input rounded-xl px-3.5 py-2.5 text-sm font-semibold"
+            >
+              {centres.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.category})
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div>
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                {centre.name}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {centre.address} · Admin: {user.name}
+              </p>
+            </div>
+          )}
         </div>
 
         <form onSubmit={handleVerifyQR} className="flex items-center gap-2">
@@ -83,7 +136,7 @@ export default function AdminView() {
       </div>
 
       {/* AI Smart Counter Allocation Banner */}
-      <div className="glass rounded-2xl p-3.5 border-sky-500/30 bg-sky-500/10 flex items-center justify-between gap-3">
+      <div className="glass rounded-2xl p-3.5 border-sky-500/30 bg-sky-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Sparkles className="w-5 h-5 text-sky-600 shrink-0" />
           <p className="text-xs sm:text-sm text-slate-700">
@@ -92,6 +145,23 @@ export default function AdminView() {
             (shortest predicted wait: {ai.minWait}–{ai.maxWait} mins).
           </p>
         </div>
+
+        <form onSubmit={handleAddCounter} className="flex items-center gap-1.5 shrink-0">
+          <input
+            type="text"
+            value={newCounterName}
+            onChange={(e) => setNewCounterName(e.target.value)}
+            placeholder="New counter name..."
+            className="glass-input rounded-xl px-3 py-1.5 text-xs w-40"
+          />
+          <button
+            type="submit"
+            className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1 hover:bg-slate-800 transition"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add
+          </button>
+        </form>
       </div>
 
       {/* Counters Grid */}

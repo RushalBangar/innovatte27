@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Home, Compass, Ticket, Shield, BarChart3, MonitorSmartphone } from 'lucide-react';
+import { Home, Compass, Ticket, Shield, Crown, BarChart3, MonitorSmartphone } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 
 export default function BottomNav({ activeTab, setActiveTab }) {
@@ -17,6 +17,7 @@ export default function BottomNav({ activeTab, setActiveTab }) {
       badge: activeUserToken ? 1 : 0,
     },
     { id: 'admin', label: t.admin, icon: Shield, role: 'admin' },
+    { id: 'super_admin', label: 'Super', icon: Crown, role: 'super_admin' },
     { id: 'analytics', label: t.analytics, icon: BarChart3, role: 'analytics' },
     { id: 'kiosk', label: t.kiosk, icon: MonitorSmartphone, role: 'kiosk' },
   ];

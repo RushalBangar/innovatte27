@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ShieldCheck, Chrome, Sparkles } from 'lucide-react';
+import { X, ShieldCheck, Chrome, Sparkles, Crown } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 
 export default function AuthModal({ open, onClose }) {
@@ -8,14 +8,15 @@ export default function AuthModal({ open, onClose }) {
 
   if (!open) return null;
 
-  const handleDemoSignIn = (name, email, nextRole) => {
+  const handleRoleSignIn = (name, email, nextRole, assignedCentreId = null) => {
     setUser({
       name,
       email,
       provider: 'Firebase OAuth',
+      assignedCentreId: assignedCentreId || user.assignedCentreId || 'hosp-1',
     });
     if (nextRole) setRole(nextRole);
-    pushToast('Signed In', `Welcome, ${name}`, 'success');
+    pushToast('Signed In', `${name} (${nextRole.replace('_', ' ')})`, 'success');
     onClose();
   };
 
@@ -38,7 +39,7 @@ export default function AuthModal({ open, onClose }) {
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600">
               <ShieldCheck className="w-4 h-4" />
-              Firebase OAuth &amp; Demo Profiles
+              Firebase OAuth &amp; Role Access
             </span>
             <button
               onClick={onClose}
@@ -55,12 +56,12 @@ export default function AuthModal({ open, onClose }) {
 
           <button
             onClick={() =>
-              handleDemoSignIn('Aarav Sharma', 'aarav.google@queueless.in', 'citizen')
+              handleRoleSignIn('Aarav Sharma', 'aarav.sharma@queueless.in', 'citizen')
             }
             className="mt-4 w-full py-3 rounded-2xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2 hover:bg-slate-800 transition shadow-sm"
           >
             <Chrome className="w-4 h-4" />
-            Continue with Google (Firebase Ready)
+            Continue with Google (Firebase)
           </button>
 
           <div className="mt-5 pt-4 border-t border-slate-200/80">
@@ -71,19 +72,36 @@ export default function AuthModal({ open, onClose }) {
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() =>
-                  handleDemoSignIn('Aarav Sharma', 'citizen@queueless.in', 'citizen')
+                  handleRoleSignIn('Platform Owner', 'owner@queueless.in', 'super_admin')
                 }
-                className="py-2 rounded-xl glass-pill text-xs font-semibold text-slate-700 hover:border-sky-500/40"
+                className="col-span-2 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs font-bold text-amber-800 flex items-center justify-center gap-1.5 hover:bg-amber-500/25"
               >
-                Citizen User
+                <Crown className="w-3.5 h-3.5" />
+                Super Admin (Full Platform)
               </button>
               <button
                 onClick={() =>
-                  handleDemoSignIn('Dr. Meera Rao', 'admin@hospital.gov.in', 'admin')
+                  handleRoleSignIn('Dr. Meera Rao', 'admin@hospital.gov.in', 'admin', 'hosp-1')
                 }
                 className="py-2 rounded-xl glass-pill text-xs font-semibold text-slate-700 hover:border-sky-500/40"
               >
-                Counter Admin
+                Hospital Admin
+              </button>
+              <button
+                onClick={() =>
+                  handleRoleSignIn('Rajesh Verma', 'manager@bank.in', 'admin', 'bank-1')
+                }
+                className="py-2 rounded-xl glass-pill text-xs font-semibold text-slate-700 hover:border-sky-500/40"
+              >
+                Bank Admin
+              </button>
+              <button
+                onClick={() =>
+                  handleRoleSignIn('Aarav Sharma', 'aarav.sharma@queueless.in', 'citizen')
+                }
+                className="col-span-2 py-2 rounded-xl glass-pill text-xs font-semibold text-slate-700 hover:border-sky-500/40"
+              >
+                Citizen User
               </button>
             </div>
           </div>

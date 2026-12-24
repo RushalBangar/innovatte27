@@ -8,16 +8,41 @@ import { TRANSLATIONS } from '../data/translations';
 
 const QueueContext = createContext(null);
 
+const INITIAL_CENTRE_ADMINS = [
+  {
+    id: 'adm-1',
+    name: 'Dr. Meera Rao',
+    email: 'admin@hospital.gov.in',
+    centreId: 'hosp-1',
+  },
+  {
+    id: 'adm-2',
+    name: 'Rajesh Verma',
+    email: 'manager@bank.in',
+    centreId: 'bank-1',
+  },
+  {
+    id: 'adm-3',
+    name: 'Kavita Joshi',
+    email: 'officer@ration.gov.in',
+    centreId: 'ration-1',
+  },
+];
+
 export function QueueProvider({ children }) {
-  const [centres, setCentres] = useState(SERVICE_CENTRES);
+  const [centres, setCentres] = useState(
+    SERVICE_CENTRES.map((c) => ({ ...c, active: true }))
+  );
+  const [centreAdmins, setCentreAdmins] = useState(INITIAL_CENTRE_ADMINS);
   const [tokens, setTokens] = useState(INITIAL_QUEUE_TOKENS);
   const [activeUserTokenId, setActiveUserTokenId] = useState(null);
-  const [role, setRole] = useState('citizen'); // 'citizen' | 'admin' | 'analytics' | 'kiosk'
+  const [role, setRole] = useState('citizen'); // 'citizen' | 'admin' | 'super_admin' | 'analytics' | 'kiosk'
   const [lang, setLang] = useState('en');
   const [user, setUser] = useState({
     name: 'Aarav Sharma',
     email: 'aarav.sharma@queueless.in',
     provider: 'Firebase OAuth',
+    assignedCentreId: 'hosp-1',
   });
   const [toasts, setToasts] = useState([]);
   const [smsLog, setSmsLog] = useState([
@@ -25,7 +50,8 @@ export function QueueProvider({ children }) {
       id: 'sms-1',
       time: '09:12 AM',
       to: 'Ramesh Kulkarni',
-      message: 'QueueLess: Token OPD-017 confirmed at District Civil Hospital (Counter C2). Est. wait: 16-21 mins.',
+      message:
+        'QueueLess: Token OPD-017 confirmed at District Civil Hospital (Counter C2). Est. wait: 16-21 mins.',
     },
   ]);
 
@@ -143,7 +169,6 @@ export function QueueProvider({ children }) {
 
   const advanceCounter = useCallback(
     (centreId, counterId, outcome = 'completed') => {
-      // Find next waiting token for this centre/counter (prioritizing emergency > elderly/pwd > standard)
       const priorityWeight = { emergency: 3, elderly: 2, pwd: 2, standard: 1 };
       const waiting = tokens
         .filter((tk) => tk.centreId === centreId && tk.status === 'waiting')
@@ -217,6 +242,112 @@ export function QueueProvider({ children }) {
     );
   }, []);
 
+  // Centre Admin: add a new counter to their assigned centre
+  const addCounterToCentre = useCallback(
+    (centreId, counterName) => {
+      if (!counterName.trim()) return;
+      setCentres((prev) =>
+        prev.map((c) => {
+          if (c.id !== centreId) return c;
+          const nextNum = c.counters.length + 1;
+          const newCounter = {
+            id: `C${nextNum}-${Date.now().toString().slice(-3)}`,
+            name: counterName.trim(),
+            status: 'open',
+            currentToken: `${c.departments[0]?.prefix || 'QL'}-001`,
+            queueCount: 0,
+            avgMins: c.avgServiceMins || 5,
+          };
+          return { ...c, counters: [...c.counters, newCounter] };
+        })
+      );
+      pushToast('Counter Added', `${counterName.trim()} is now open.`, 'success');
+    },
+    [pushToast]
+  );
+
+  // Super Admin: onboard a new service centre
+  const addServiceCentre = useCallback(
+    ({ name, category, address, avgServiceMins = 5, departmentName, prefix }) => {
+      const id = `${category}-${Date.now().toString().slice(-4)}`;
+      const cleanPrefix = (prefix || category.slice(0, 3)).toUpperCase();
+      const newCentre = {
+        id,
+        name: name.trim(),
+        category,
+        address: address.trim(),
+        distanceKm: 1.5,
+        lat: 18.524 + (Math.random() - 0.5) * 0.02,
+        lng: 73.852 + (Math.random() - 0.5) * 0.02,
+        crowdLevel: 'Low',
+        avgServiceMins: Number(avgServiceMins) || 5,
+        active: true,
+        departments: [
+          {
+            id: `${id}-dept-1`,
+            name: departmentName.trim() || 'General Service',
+            prefix: cleanPrefix,
+            avgMins: Number(avgServiceMins) || 5,
+          },
+        ],
+        counters: [
+          {
+            id: `${cleanPrefix}-C1`,
+            name: 'Counter 1 (Main)',
+            status: 'open',
+            currentToken: `${cleanPrefix}-001`,
+            queueCount: 0,
+            avgMins: Number(avgServiceMins) || 5,
+          },
+        ],
+      };
+      setCentres((prev) => [newCentre, ...prev]);
+      pushToast('Service Centre Onboarded', `${newCentre.name} is now live for citizens.`, 'success');
+      return newCentre;
+    },
+    [pushToast]
+  );
+
+  // Super Admin: toggle centre active/paused
+  const toggleCentreActive = useCallback(
+    (centreId) => {
+      setCentres((prev) =>
+        prev.map((c) => (c.id === centreId ? { ...c, active: !c.active } : c))
+      );
+      pushToast('Centre Status Updated', 'Visibility updated for citizens.', 'info');
+    },
+    [pushToast]
+  );
+
+  // Super Admin: add a scoped centre admin
+  const addCentreAdmin = useCallback(
+    ({ name, email, centreId }) => {
+      const centre = centres.find((c) => c.id === centreId);
+      const newAdmin = {
+        id: `adm-${Date.now()}`,
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        centreId,
+      };
+      setCentreAdmins((prev) => [newAdmin, ...prev]);
+      pushToast(
+        'Centre Admin Added',
+        `${newAdmin.name} assigned to ${centre?.name || centreId}`,
+        'success'
+      );
+      return newAdmin;
+    },
+    [centres, pushToast]
+  );
+
+  const removeCentreAdmin = useCallback(
+    (adminId) => {
+      setCentreAdmins((prev) => prev.filter((a) => a.id !== adminId));
+      pushToast('Admin Removed', 'Access revoked for that centre.', 'warning');
+    },
+    [pushToast]
+  );
+
   const activeUserToken = tokens.find(
     (tk) => tk.id === activeUserTokenId && (tk.status === 'waiting' || tk.status === 'serving')
   );
@@ -225,6 +356,7 @@ export function QueueProvider({ children }) {
     <QueueContext.Provider
       value={{
         centres,
+        centreAdmins,
         tokens,
         activeUserToken,
         role,
@@ -241,6 +373,11 @@ export function QueueProvider({ children }) {
         cancelToken,
         advanceCounter,
         toggleCounterStatus,
+        addCounterToCentre,
+        addServiceCentre,
+        toggleCentreActive,
+        addCentreAdmin,
+        removeCentreAdmin,
       }}
     >
       {children}
