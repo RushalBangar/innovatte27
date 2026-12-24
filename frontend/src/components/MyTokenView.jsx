@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -10,182 +10,327 @@ import {
   ArrowRight,
   FastForward,
   CheckCircle2,
+  Star,
+  Volume2,
+  Timer,
 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 
 export default function MyTokenView({ onGoDiscover }) {
-  const { activeUserToken, centres, t, cancelToken, advanceCounter, smsLog } = useQueue();
+  const {
+    activeUserToken,
+    tokens,
+    centres,
+    t,
+    cancelToken,
+    advanceCounter,
+    completeActiveUserToken,
+    rateToken,
+    smsLog,
+    requestAlertsPermission,
+  } = useQueue();
 
-  if (!activeUserToken) {
-    return (
-      <motion.div
-        initial={{ opacity: 0, scale: 0.98 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="glass rounded-3xl p-8 text-center max-w-md mx-auto mt-6"
-      >
-        <div className="w-16 h-16 rounded-2xl bg-sky-500/15 border border-sky-500/25 flex items-center justify-center mx-auto">
-          <Ticket className="w-8 h-8 text-sky-600" />
-        </div>
-        <h2 className="text-lg font-extrabold text-slate-900 mt-4">{t.noActiveToken}</h2>
-        <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
-          {t.noActiveTokenSub}
-        </p>
-        <button
-          onClick={onGoDiscover}
-          className="mt-5 px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold text-sm inline-flex items-center gap-2 shadow-sm hover:brightness-110 transition"
-        >
-          {t.discover}
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </motion.div>
-    );
-  }
+  const [alertsGranted, setAlertsGranted] = useState(
+    typeof Notification !== 'undefined' && Notification.permission === 'granted'
+  );
+  const [graceSecondsLeft, setGraceSecondsLeft] = useState(300);
 
-  const centre = centres.find((c) => c.id === activeUserToken.centreId);
-  const counter = centre?.counters.find((cnt) => cnt.id === activeUserToken.counterId);
-  const ahead = activeUserToken.peopleAhead ?? 3;
-  const isTurnSoon = ahead <= 2 || activeUserToken.status === 'serving';
-  const progressPct = activeUserToken.status === 'serving' ? 100 : Math.max(15, 100 - ahead * 12);
+  // Live 5:00 grace-period countdown when token is 'serving'
+  useEffect(() => {
+    if (!activeUserToken || activeUserToken.status !== 'serving') {
+      setGraceSecondsLeft(300);
+      return;
+    }
+    const calcRemaining = () => {
+      const elapsed = activeUserToken.servedAt
+        ? Math.floor((Date.now() - activeUserToken.servedAt) / 1000)
+        : 0;
+      return Math.max(0, 300 - elapsed);
+    };
+    setGraceSecondsLeft(calcRemaining());
+    const timer = setInterval(() => {
+      setGraceSecondsLeft(calcRemaining());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [activeUserToken]);
+
+  const handleEnableAlerts = async () => {
+    const ok = await requestAlertsPermission();
+    if (ok) setAlertsGranted(true);
+  };
+
+  const historyTokens = tokens
+    .filter((tk) => tk.status === 'completed' || tk.status === 'cancelled')
+    .slice(-4)
+    .reverse();
+
+  const formatTimer = (secs) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  const centre = activeUserToken
+    ? centres.find((c) => c.id === activeUserToken.centreId)
+    : null;
+  const counter = centre?.counters.find((cnt) => cnt.id === activeUserToken?.counterId);
+  const ahead = activeUserToken?.peopleAhead ?? 3;
+  const isTurnSoon = ahead <= 2 || activeUserToken?.status === 'serving';
+  const progressPct =
+    activeUserToken?.status === 'serving' ? 100 : Math.max(15, 100 - ahead * 12);
 
   return (
     <div className="max-w-md mx-auto space-y-4">
-      {/* Turn Approaching Alert */}
-      {isTurnSoon && (
+      {!activeUserToken ? (
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="glass rounded-2xl p-3.5 border-emerald-500/40 bg-emerald-500/15 flex items-center gap-3"
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="glass rounded-3xl p-8 text-center"
         >
-          <BellRing className="w-5 h-5 text-emerald-600 shrink-0 animate-bounce" />
-          <p className="text-xs font-bold text-emerald-900">
-            {activeUserToken.status === 'serving'
-              ? `It's your turn! Proceed to ${counter?.name || activeUserToken.counterId}.`
-              : t.turnApproaching}
+          <div className="w-16 h-16 rounded-2xl bg-sky-500/15 border border-sky-500/25 flex items-center justify-center mx-auto">
+            <Ticket className="w-8 h-8 text-sky-600" />
+          </div>
+          <h2 className="text-lg font-extrabold text-slate-900 mt-4">{t.noActiveToken}</h2>
+          <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+            {t.noActiveTokenSub}
           </p>
+          <button
+            onClick={onGoDiscover}
+            className="mt-5 px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold text-sm inline-flex items-center gap-2 shadow-sm hover:brightness-110 transition"
+          >
+            {t.discover}
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </motion.div>
+      ) : (
+        <>
+          {/* Turn Approaching Alert */}
+          {isTurnSoon && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="glass rounded-2xl p-3.5 border-emerald-500/40 bg-emerald-500/15 flex items-center gap-3"
+            >
+              <BellRing className="w-5 h-5 text-emerald-600 shrink-0 animate-bounce" />
+              <p className="text-xs font-bold text-emerald-900">
+                {activeUserToken.status === 'serving'
+                  ? `It's your turn! Proceed to ${counter?.name || activeUserToken.counterId}.`
+                  : t.turnApproaching}
+              </p>
+            </motion.div>
+          )}
+
+          {/* Digital Token Pass */}
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="glass-strong rounded-3xl p-5 sm:p-6 relative overflow-hidden"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
+                  {t.yourToken}
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-0.5">
+                  {activeUserToken.tokenNumber}
+                </h2>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                <QRCodeSVG
+                  value={JSON.stringify({
+                    token: activeUserToken.tokenNumber,
+                    centre: activeUserToken.centreId,
+                    counter: activeUserToken.counterId,
+                  })}
+                  size={68}
+                />
+              </div>
+            </div>
+
+            <div className="mt-3">
+              <p className="text-sm font-bold text-slate-900">{activeUserToken.centreName}</p>
+              <p className="text-xs text-slate-500">
+                {activeUserToken.department} · {counter?.name || activeUserToken.counterId}
+              </p>
+            </div>
+
+            {/* Grace Period Countdown when Serving */}
+            {activeUserToken.status === 'serving' && (
+              <div className="mt-4 rounded-2xl bg-amber-500/12 border border-amber-500/30 p-3 flex items-center justify-between">
+                <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                  <Timer className="w-4 h-4 text-amber-600" />
+                  {t.graceTimerLabel}
+                </span>
+                <span className="font-mono text-sm font-extrabold text-amber-800">
+                  {formatTimer(graceSecondsLeft)}
+                </span>
+              </div>
+            )}
+
+            {/* Live Progress Bar */}
+            <div className="mt-5">
+              <div className="flex items-center justify-between text-xs mb-1.5">
+                <span className="text-slate-600 font-semibold">Queue Progress</span>
+                <span className="text-sky-600 font-bold">
+                  {activeUserToken.status === 'serving' ? 'Now Serving!' : `${ahead} ahead`}
+                </span>
+              </div>
+              <div className="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${progressPct}%` }}
+                  transition={{ duration: 0.6, ease: 'easeOut' }}
+                  className="h-full rounded-full bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-500"
+                />
+              </div>
+            </div>
+
+            {/* Metrics Grid */}
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-white/65 border border-slate-200/80 p-3">
+                <p className="text-[11px] text-slate-500">{t.currentlyServing}</p>
+                <p className="text-lg font-extrabold text-emerald-600 mt-0.5">
+                  {counter?.currentToken || 'OPD-015'}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white/65 border border-slate-200/80 p-3">
+                <p className="text-[11px] text-slate-500 flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-sky-600" />
+                  {t.estWait}
+                </p>
+                <p className="text-lg font-extrabold text-slate-900 mt-0.5">
+                  {activeUserToken.status === 'serving'
+                    ? '0 min'
+                    : `${activeUserToken.estMinWait}–${activeUserToken.estMaxWait}m`}
+                </p>
+              </div>
+            </div>
+
+            {/* AI Confidence & Turn Alert Toggle */}
+            <div className="mt-3 rounded-2xl bg-sky-500/10 border border-sky-500/25 px-3.5 py-2.5 flex items-center justify-between text-xs">
+              <span className="inline-flex items-center gap-1.5 text-sky-800 font-bold">
+                <Sparkles className="w-3.5 h-3.5 text-sky-600" />
+                {t.confidence}: {activeUserToken.confidence || 91}%
+              </span>
+              <button
+                onClick={handleEnableAlerts}
+                className="inline-flex items-center gap-1 font-bold text-indigo-700 hover:underline"
+              >
+                <Volume2 className="w-3.5 h-3.5" />
+                {alertsGranted ? t.alertsEnabled : t.enableAlerts}
+              </button>
+            </div>
+
+            {/* Actions */}
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              {activeUserToken.status === 'serving' ? (
+                <button
+                  onClick={() => completeActiveUserToken(activeUserToken.id)}
+                  className="py-2.5 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs font-bold text-emerald-800 hover:bg-emerald-500/25 transition flex items-center justify-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Mark Completed
+                </button>
+              ) : (
+                <button
+                  onClick={() =>
+                    advanceCounter(activeUserToken.centreId, activeUserToken.counterId, 'completed')
+                  }
+                  className="py-2.5 px-3 rounded-xl glass-pill text-xs font-bold text-sky-700 hover:bg-sky-500/15 transition flex items-center justify-center gap-1.5"
+                  title="Preview next turn"
+                >
+                  <FastForward className="w-3.5 h-3.5" />
+                  Advance Turn
+                </button>
+              )}
+              <button
+                onClick={() => cancelToken(activeUserToken.id)}
+                className="py-2.5 px-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-bold text-rose-700 hover:bg-rose-500/20 transition flex items-center justify-center gap-1.5"
+              >
+                <XCircle className="w-3.5 h-3.5" />
+                {t.cancelToken}
+              </button>
+            </div>
+          </motion.div>
+
+          {/* Simulated SMS / Notification Log */}
+          <div className="glass rounded-2xl p-4">
+            <p className="text-xs font-bold text-slate-700 flex items-center gap-1.5 mb-2">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              Notification &amp; SMS Log
+            </p>
+            <div className="space-y-2 max-h-32 overflow-y-auto">
+              {smsLog.slice(0, 3).map((item) => (
+                <div
+                  key={item.id}
+                  className="text-[11px] bg-white/65 border border-slate-200/60 rounded-xl p-2.5 text-slate-700"
+                >
+                  <span className="text-slate-500 font-semibold">{item.time} · </span>
+                  {item.message}
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
       )}
 
-      {/* Digital Token Pass */}
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="glass-strong rounded-3xl p-5 sm:p-6 relative overflow-hidden"
-      >
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
-              {t.yourToken}
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mt-0.5">
-              {activeUserToken.tokenNumber}
-            </h2>
-          </div>
-          <div className="p-2.5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-            <QRCodeSVG
-              value={JSON.stringify({
-                token: activeUserToken.tokenNumber,
-                centre: activeUserToken.centreId,
-                counter: activeUserToken.counterId,
-              })}
-              size={68}
-            />
-          </div>
-        </div>
+      {/* Token History & Rating */}
+      {historyTokens.length > 0 && (
+        <div className="glass rounded-3xl p-4">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2.5">
+            {t.recentTokens}
+          </h3>
+          <div className="space-y-2">
+            {historyTokens.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-2xl bg-white/65 border border-slate-200/80 p-3 flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-xs text-slate-900">
+                      {item.tokenNumber}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        item.status === 'completed'
+                          ? 'bg-emerald-500/15 text-emerald-700'
+                          : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {item.status}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                    {item.centreName}
+                  </p>
+                </div>
 
-        <div className="mt-3">
-          <p className="text-sm font-bold text-slate-900">{activeUserToken.centreName}</p>
-          <p className="text-xs text-slate-500">
-            {activeUserToken.department} · {counter?.name || activeUserToken.counterId}
-          </p>
-        </div>
-
-        {/* Live Progress Bar */}
-        <div className="mt-5">
-          <div className="flex items-center justify-between text-xs mb-1.5">
-            <span className="text-slate-600 font-semibold">Queue Progress</span>
-            <span className="text-sky-600 font-bold">
-              {activeUserToken.status === 'serving' ? 'Now Serving!' : `${ahead} ahead`}
-            </span>
-          </div>
-          <div className="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${progressPct}%` }}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
-              className="h-full rounded-full bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-500"
-            />
-          </div>
-        </div>
-
-        {/* Metrics Grid */}
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-white/65 border border-slate-200/80 p-3">
-            <p className="text-[11px] text-slate-500">{t.currentlyServing}</p>
-            <p className="text-lg font-extrabold text-emerald-600 mt-0.5">
-              {counter?.currentToken || 'OPD-015'}
-            </p>
-          </div>
-          <div className="rounded-2xl bg-white/65 border border-slate-200/80 p-3">
-            <p className="text-[11px] text-slate-500 flex items-center gap-1">
-              <Clock className="w-3 h-3 text-sky-600" />
-              {t.estWait}
-            </p>
-            <p className="text-lg font-extrabold text-slate-900 mt-0.5">
-              {activeUserToken.status === 'serving'
-                ? '0 min'
-                : `${activeUserToken.estMinWait}–${activeUserToken.estMaxWait}m`}
-            </p>
+                {item.status === 'completed' && (
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        onClick={() => rateToken(item.id, star)}
+                        className="p-0.5"
+                        title={`Rate ${star} stars`}
+                      >
+                        <Star
+                          className={`w-3.5 h-3.5 ${
+                            (item.rating || 0) >= star
+                              ? 'text-amber-500 fill-amber-400'
+                              : 'text-slate-300'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         </div>
-
-        {/* AI Confidence Strip */}
-        <div className="mt-3 rounded-2xl bg-sky-500/10 border border-sky-500/25 px-3.5 py-2.5 flex items-center justify-between text-xs">
-          <span className="inline-flex items-center gap-1.5 text-sky-800 font-bold">
-            <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-            {t.confidence}: {activeUserToken.confidence || 91}%
-          </span>
-          <span className="text-slate-600 font-semibold capitalize">
-            Priority: {activeUserToken.priority}
-          </span>
-        </div>
-
-        {/* Actions */}
-        <div className="mt-5 grid grid-cols-2 gap-2.5">
-          <button
-            onClick={() =>
-              advanceCounter(activeUserToken.centreId, activeUserToken.counterId, 'completed')
-            }
-            className="py-2.5 px-3 rounded-xl glass-pill text-xs font-bold text-sky-700 hover:bg-sky-500/15 transition flex items-center justify-center gap-1.5"
-            title="Demo: simulate counter completing 1 visitor"
-          >
-            <FastForward className="w-3.5 h-3.5" />
-            Simulate Turn
-          </button>
-          <button
-            onClick={() => cancelToken(activeUserToken.id)}
-            className="py-2.5 px-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-bold text-rose-700 hover:bg-rose-500/20 transition flex items-center justify-center gap-1.5"
-          >
-            <XCircle className="w-3.5 h-3.5" />
-            {t.cancelToken}
-          </button>
-        </div>
-      </motion.div>
-
-      {/* Simulated SMS / Notification Log */}
-      <div className="glass rounded-2xl p-4">
-        <p className="text-xs font-bold text-slate-700 flex items-center gap-1.5 mb-2">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-          Notification &amp; SMS Log
-        </p>
-        <div className="space-y-2 max-h-32 overflow-y-auto">
-          {smsLog.slice(0, 3).map((item) => (
-            <div key={item.id} className="text-[11px] bg-white/65 border border-slate-200/60 rounded-xl p-2.5 text-slate-700">
-              <span className="text-slate-500 font-semibold">{item.time} · </span>
-              {item.message}
-            </div>
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   );
 }

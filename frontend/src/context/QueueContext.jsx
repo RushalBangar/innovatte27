@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import {
   SERVICE_CENTRES,
   INITIAL_QUEUE_TOKENS,
@@ -7,6 +7,8 @@ import {
 import { TRANSLATIONS } from '../data/translations';
 
 const QueueContext = createContext(null);
+
+const STORAGE_KEY = 'queueless_state_v1';
 
 const INITIAL_CENTRE_ADMINS = [
   {
@@ -29,31 +31,103 @@ const INITIAL_CENTRE_ADMINS = [
   },
 ];
 
+function loadSavedState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function playTurnChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [523.25, 659.25].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+      gain.gain.setValueAtTime(0.08, now + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.14);
+      osc.stop(now + idx * 0.14 + 0.36);
+    });
+  } catch {
+    // Ignore audio errors when blocked by browser autoplay policy
+  }
+}
+
+function sendBrowserNotification(title, body) {
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(title, { body, icon: '/pwa-icon.svg' });
+    }
+  } catch {
+    // Ignore notification errors
+  }
+}
+
 export function QueueProvider({ children }) {
+  const saved = loadSavedState();
+
   const [centres, setCentres] = useState(
-    SERVICE_CENTRES.map((c) => ({ ...c, active: true }))
+    saved?.centres || SERVICE_CENTRES.map((c) => ({ ...c, active: true }))
   );
-  const [centreAdmins, setCentreAdmins] = useState(INITIAL_CENTRE_ADMINS);
-  const [tokens, setTokens] = useState(INITIAL_QUEUE_TOKENS);
-  const [activeUserTokenId, setActiveUserTokenId] = useState(null);
-  const [role, setRole] = useState('citizen'); // 'citizen' | 'admin' | 'super_admin' | 'analytics' | 'kiosk'
-  const [lang, setLang] = useState('en');
-  const [user, setUser] = useState({
-    name: 'Aarav Sharma',
-    email: 'aarav.sharma@queueless.in',
-    provider: 'Firebase OAuth',
-    assignedCentreId: 'hosp-1',
-  });
+  const [centreAdmins, setCentreAdmins] = useState(
+    saved?.centreAdmins || INITIAL_CENTRE_ADMINS
+  );
+  const [tokens, setTokens] = useState(saved?.tokens || INITIAL_QUEUE_TOKENS);
+  const [activeUserTokenId, setActiveUserTokenId] = useState(
+    saved?.activeUserTokenId || null
+  );
+  const [role, setRole] = useState('citizen');
+  const [lang, setLang] = useState(saved?.lang || 'en');
+  const [user, setUser] = useState(
+    saved?.user || {
+      name: 'Aarav Sharma',
+      email: 'aarav.sharma@queueless.in',
+      provider: 'Firebase OAuth',
+      assignedCentreId: 'hosp-1',
+    }
+  );
   const [toasts, setToasts] = useState([]);
-  const [smsLog, setSmsLog] = useState([
-    {
-      id: 'sms-1',
-      time: '09:12 AM',
-      to: 'Ramesh Kulkarni',
-      message:
-        'QueueLess: Token OPD-017 confirmed at District Civil Hospital (Counter C2). Est. wait: 16-21 mins.',
-    },
-  ]);
+  const [smsLog, setSmsLog] = useState(
+    saved?.smsLog || [
+      {
+        id: 'sms-1',
+        time: '09:12 AM',
+        to: 'Ramesh Kulkarni',
+        message:
+          'QueueLess: Token OPD-017 confirmed at District Civil Hospital (Counter C2). Est. wait: 16-21 mins.',
+      },
+    ]
+  );
+
+  // Persist state in localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          centres,
+          centreAdmins,
+          tokens,
+          activeUserTokenId,
+          lang,
+          user,
+          smsLog: smsLog.slice(0, 15),
+        })
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  }, [centres, centreAdmins, tokens, activeUserTokenId, lang, user, smsLog]);
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
 
@@ -64,6 +138,17 @@ export function QueueProvider({ children }) {
       setToasts((prev) => prev.filter((item) => item.id !== id));
     }, 4200);
   }, []);
+
+  const requestAlertsPermission = useCallback(async () => {
+    if (!('Notification' in window)) return false;
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      playTurnChime();
+      pushToast('Turn Alerts Enabled', 'You will receive a chime & alert when your turn is near.', 'success');
+      return true;
+    }
+    return false;
+  }, [pushToast]);
 
   const bookToken = useCallback(
     ({ centreId, departmentId, visitorName, priority = 'standard', isWalkIn = false }) => {
@@ -96,6 +181,7 @@ export function QueueProvider({ children }) {
         estMaxWait: ai.maxWait,
         confidence: ai.confidence,
         isWalkIn,
+        rating: null,
       };
 
       setTokens((prev) => [...prev, newToken]);
@@ -197,10 +283,25 @@ export function QueueProvider({ children }) {
         setTokens((prev) =>
           prev.map((tk) => {
             if (tk.id === nextToken.id) {
-              return { ...tk, status: outcome === 'no-show' ? 'no-show' : 'serving' };
+              const nextStatus = outcome === 'no-show' ? 'no-show' : 'serving';
+              if (tk.id === activeUserTokenId && nextStatus === 'serving') {
+                playTurnChime();
+                sendBrowserNotification(
+                  `QueueLess: ${tk.tokenNumber} Now Serving!`,
+                  `Please proceed to Counter ${counterId} at ${tk.centreName}.`
+                );
+              }
+              return { ...tk, status: nextStatus, servedAt: Date.now() };
             }
             if (tk.status === 'waiting' && tk.centreId === centreId) {
               const newAhead = Math.max(0, (tk.peopleAhead ?? 3) - 1);
+              if (tk.id === activeUserTokenId && newAhead <= 2) {
+                playTurnChime();
+                sendBrowserNotification(
+                  `QueueLess: ${tk.tokenNumber} Turn Approaching`,
+                  `Only ${newAhead} people ahead at ${tk.centreName}.`
+                );
+              }
               return {
                 ...tk,
                 peopleAhead: newAhead,
@@ -223,7 +324,30 @@ export function QueueProvider({ children }) {
         pushToast(`Counter ${counterId} Advanced`, 'Queue count updated & AI recalculated.', 'info');
       }
     },
-    [tokens, pushToast]
+    [tokens, activeUserTokenId, pushToast]
+  );
+
+  const completeActiveUserToken = useCallback(
+    (tokenId) => {
+      setTokens((prev) =>
+        prev.map((tk) => (tk.id === tokenId ? { ...tk, status: 'completed' } : tk))
+      );
+      if (activeUserTokenId === tokenId) {
+        setActiveUserTokenId(null);
+      }
+      pushToast('Service Completed', 'Thank you for using QueueLess!', 'success');
+    },
+    [activeUserTokenId, pushToast]
+  );
+
+  const rateToken = useCallback(
+    (tokenId, rating) => {
+      setTokens((prev) =>
+        prev.map((tk) => (tk.id === tokenId ? { ...tk, rating } : tk))
+      );
+      pushToast('Feedback Saved', `Rated ${rating}/5 stars.`, 'success');
+    },
+    [pushToast]
   );
 
   const toggleCounterStatus = useCallback((centreId, counterId) => {
@@ -242,7 +366,6 @@ export function QueueProvider({ children }) {
     );
   }, []);
 
-  // Centre Admin: add a new counter to their assigned centre
   const addCounterToCentre = useCallback(
     (centreId, counterName) => {
       if (!counterName.trim()) return;
@@ -266,7 +389,6 @@ export function QueueProvider({ children }) {
     [pushToast]
   );
 
-  // Super Admin: onboard a new service centre
   const addServiceCentre = useCallback(
     ({ name, category, address, avgServiceMins = 5, departmentName, prefix }) => {
       const id = `${category}-${Date.now().toString().slice(-4)}`;
@@ -308,7 +430,6 @@ export function QueueProvider({ children }) {
     [pushToast]
   );
 
-  // Super Admin: toggle centre active/paused
   const toggleCentreActive = useCallback(
     (centreId) => {
       setCentres((prev) =>
@@ -319,7 +440,6 @@ export function QueueProvider({ children }) {
     [pushToast]
   );
 
-  // Super Admin: add a scoped centre admin
   const addCentreAdmin = useCallback(
     ({ name, email, centreId }) => {
       const centre = centres.find((c) => c.id === centreId);
@@ -329,9 +449,13 @@ export function QueueProvider({ children }) {
         email: email.trim().toLowerCase(),
         centreId,
       };
-      setCentreAdmins((prev) => [newAdmin, ...prev]);
+      // Enforce 1 admin per 1 service centre
+      setCentreAdmins((prev) => [
+        newAdmin,
+        ...prev.filter((a) => a.centreId !== centreId),
+      ]);
       pushToast(
-        'Centre Admin Added',
+        'Centre Admin Assigned',
         `${newAdmin.name} assigned to ${centre?.name || centreId}`,
         'success'
       );
@@ -344,6 +468,108 @@ export function QueueProvider({ children }) {
     (adminId) => {
       setCentreAdmins((prev) => prev.filter((a) => a.id !== adminId));
       pushToast('Admin Removed', 'Access revoked for that centre.', 'warning');
+    },
+    [pushToast]
+  );
+
+  const updateCentreAdmin = useCallback(
+    (adminId, updates) => {
+      setCentreAdmins((prev) =>
+        prev.map((a) => (a.id === adminId ? { ...a, ...updates } : a))
+      );
+      pushToast('Admin Updated', 'Centre admin details saved.', 'success');
+    },
+    [pushToast]
+  );
+
+  const updateServiceCentre = useCallback(
+    (centreId, updates) => {
+      setCentres((prev) =>
+        prev.map((c) => (c.id === centreId ? { ...c, ...updates } : c))
+      );
+      pushToast('Platform Updated', 'Service centre details saved.', 'success');
+    },
+    [pushToast]
+  );
+
+  const deleteServiceCentre = useCallback(
+    (centreId) => {
+      setCentres((prev) => prev.filter((c) => c.id !== centreId));
+      setCentreAdmins((prev) => prev.filter((a) => a.centreId !== centreId));
+      pushToast('Platform Deleted', 'Service centre removed.', 'warning');
+    },
+    [pushToast]
+  );
+
+  const addDepartmentToCentre = useCallback(
+    (centreId, { name, prefix, avgMins }) => {
+      if (!name?.trim()) return;
+      const cleanPrefix = (prefix || name.slice(0, 3)).toUpperCase();
+      setCentres((prev) =>
+        prev.map((c) => {
+          if (c.id !== centreId) return c;
+          const newDept = {
+            id: `dept-${Date.now()}`,
+            name: name.trim(),
+            prefix: cleanPrefix,
+            avgMins: Number(avgMins) || 5,
+          };
+          return { ...c, departments: [...c.departments, newDept] };
+        })
+      );
+      pushToast('Service Added', `${name.trim()} is now available to citizens.`, 'success');
+    },
+    [pushToast]
+  );
+
+  const updateDepartmentInCentre = useCallback(
+    (centreId, deptId, updates) => {
+      setCentres((prev) =>
+        prev.map((c) => {
+          if (c.id !== centreId) return c;
+          return {
+            ...c,
+            departments: c.departments.map((d) =>
+              d.id === deptId ? { ...d, ...updates } : d
+            ),
+          };
+        })
+      );
+      pushToast('Service Updated', 'Service details saved.', 'success');
+    },
+    [pushToast]
+  );
+
+  const deleteDepartmentFromCentre = useCallback(
+    (centreId, deptId) => {
+      setCentres((prev) =>
+        prev.map((c) => {
+          if (c.id !== centreId) return c;
+          if (c.departments.length <= 1) return c;
+          return {
+            ...c,
+            departments: c.departments.filter((d) => d.id !== deptId),
+          };
+        })
+      );
+      pushToast('Service Removed', 'Service removed from this centre.', 'warning');
+    },
+    [pushToast]
+  );
+
+  const deleteCounterFromCentre = useCallback(
+    (centreId, counterId) => {
+      setCentres((prev) =>
+        prev.map((c) => {
+          if (c.id !== centreId) return c;
+          if (c.counters.length <= 1) return c;
+          return {
+            ...c,
+            counters: c.counters.filter((cnt) => cnt.id !== counterId),
+          };
+        })
+      );
+      pushToast('Counter Removed', 'Counter deleted from centre.', 'warning');
     },
     [pushToast]
   );
@@ -369,14 +595,24 @@ export function QueueProvider({ children }) {
         toasts,
         pushToast,
         smsLog,
+        requestAlertsPermission,
         bookToken,
         cancelToken,
         advanceCounter,
+        completeActiveUserToken,
+        rateToken,
         toggleCounterStatus,
         addCounterToCentre,
+        deleteCounterFromCentre,
+        addDepartmentToCentre,
+        updateDepartmentInCentre,
+        deleteDepartmentFromCentre,
         addServiceCentre,
+        updateServiceCentre,
+        deleteServiceCentre,
         toggleCentreActive,
         addCentreAdmin,
+        updateCentreAdmin,
         removeCentreAdmin,
       }}
     >

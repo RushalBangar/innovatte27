@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
+import { MotionConfig, motion } from 'framer-motion';
 import { QueueProvider, useQueue } from './context/QueueContext';
 import AmbientBackground from './components/AmbientBackground';
 import TopBar from './components/TopBar';
@@ -7,13 +7,22 @@ import BottomNav from './components/BottomNav';
 import DiscoverView from './components/DiscoverView';
 import LandingView from './components/LandingView';
 import MyTokenView from './components/MyTokenView';
-import AdminView from './components/AdminView';
-import SuperAdminView from './components/SuperAdminView';
-import AnalyticsView from './components/AnalyticsView';
-import KioskView from './components/KioskView';
 import BookTokenModal from './components/BookTokenModal';
 import AuthModal from './components/AuthModal';
 import ToastStack from './components/ToastStack';
+
+const AdminView = lazy(() => import('./components/AdminView'));
+const SuperAdminView = lazy(() => import('./components/SuperAdminView'));
+const AnalyticsView = lazy(() => import('./components/AnalyticsView'));
+const KioskView = lazy(() => import('./components/KioskView'));
+
+function ViewFallback() {
+  return (
+    <div className="glass rounded-3xl p-8 text-center text-xs font-semibold text-slate-500 animate-pulse">
+      Loading module...
+    </div>
+  );
+}
 
 function AppShell() {
   const { role, setRole } = useQueue();
@@ -22,7 +31,6 @@ function AppShell() {
   const [authOpen, setAuthOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
 
-  // Sync top-bar role switcher with activeTab
   useEffect(() => {
     if (role === 'admin') setActiveTab('admin');
     else if (role === 'super_admin') setActiveTab('super_admin');
@@ -33,7 +41,6 @@ function AppShell() {
     }
   }, [role]);
 
-  // Capture PWA install prompt
   useEffect(() => {
     const handler = (e) => {
       e.preventDefault();
@@ -65,35 +72,34 @@ function AppShell() {
       <ToastStack />
 
       <main className="max-w-5xl mx-auto px-3 sm:px-6 pt-4">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-          >
-            {activeTab === 'landing' && (
-              <LandingView
-                onEnterApp={() => setActiveTab('discover')}
-                onOpenAdmin={() => {
-                  setRole('admin');
-                  setActiveTab('admin');
-                }}
-              />
-            )}
-            {activeTab === 'discover' && (
-              <DiscoverView onSelectCentre={(c) => setBookingCentre(c)} />
-            )}
-            {activeTab === 'token' && (
-              <MyTokenView onGoDiscover={() => setActiveTab('discover')} />
-            )}
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {activeTab === 'landing' && (
+            <LandingView
+              onEnterApp={() => setActiveTab('discover')}
+              onOpenAdmin={() => {
+                setRole('admin');
+                setActiveTab('admin');
+              }}
+            />
+          )}
+          {activeTab === 'discover' && (
+            <DiscoverView onSelectCentre={(c) => setBookingCentre(c)} />
+          )}
+          {activeTab === 'token' && (
+            <MyTokenView onGoDiscover={() => setActiveTab('discover')} />
+          )}
+          <Suspense fallback={<ViewFallback />}>
             {activeTab === 'admin' && <AdminView />}
             {activeTab === 'super_admin' && <SuperAdminView />}
             {activeTab === 'analytics' && <AnalyticsView />}
             {activeTab === 'kiosk' && <KioskView />}
-          </motion.div>
-        </AnimatePresence>
+          </Suspense>
+        </motion.div>
       </main>
 
       <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
@@ -111,8 +117,10 @@ function AppShell() {
 
 export default function App() {
   return (
-    <QueueProvider>
-      <AppShell />
-    </QueueProvider>
+    <MotionConfig reducedMotion="user">
+      <QueueProvider>
+        <AppShell />
+      </QueueProvider>
+    </MotionConfig>
   );
 }

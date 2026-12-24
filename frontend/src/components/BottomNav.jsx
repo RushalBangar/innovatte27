@@ -7,7 +7,7 @@ export default function BottomNav({ activeTab, setActiveTab }) {
   const { t, activeUserToken, setRole } = useQueue();
 
   const navItems = [
-    { id: 'landing', label: 'Home', icon: Home, role: 'citizen' },
+    { id: 'landing', label: t.home, icon: Home, role: 'citizen' },
     { id: 'discover', label: t.discover, icon: Compass, role: 'citizen' },
     {
       id: 'token',
@@ -17,7 +17,7 @@ export default function BottomNav({ activeTab, setActiveTab }) {
       badge: activeUserToken ? 1 : 0,
     },
     { id: 'admin', label: t.admin, icon: Shield, role: 'admin' },
-    { id: 'super_admin', label: 'Super', icon: Crown, role: 'super_admin' },
+    { id: 'super_admin', label: t.superAdmin, icon: Crown, role: 'super_admin' },
     { id: 'analytics', label: t.analytics, icon: BarChart3, role: 'analytics' },
     { id: 'kiosk', label: t.kiosk, icon: MonitorSmartphone, role: 'kiosk' },
   ];
@@ -42,7 +42,7 @@ export default function BottomNav({ activeTab, setActiveTab }) {
               {isActive && (
                 <motion.div
                   layoutId="bottomNavActivePill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  transition={{ type: 'spring', stiffness: 650, damping: 38, mass: 0.6 }}
                   className="absolute inset-0 rounded-xl bg-gradient-to-br from-sky-500/15 via-indigo-500/12 to-teal-500/15 border border-sky-500/30 shadow-sm"
                 />
               )}

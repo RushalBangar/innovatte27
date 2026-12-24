@@ -14,8 +14,10 @@ import {
   MonitorSmartphone,
   Globe,
 } from 'lucide-react';
+import { useQueue } from '../context/QueueContext';
 
 export default function LandingView({ onEnterApp, onOpenAdmin }) {
+  const { t } = useQueue();
   const steps = [
     {
       num: '01',
@@ -84,18 +86,16 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/12 border border-sky-500/25 text-sky-700 text-xs font-bold">
             <Sparkles className="w-3.5 h-3.5" />
-            AI-Powered Civic Queue Platform
+            {t.heroBadge}
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight mt-4 leading-[1.12]">
-            Wait Smarter, Not Harder.{' '}
+            {t.heroTitlePrefix}{' '}
             <span className="bg-gradient-to-r from-sky-600 via-indigo-600 to-teal-600 bg-clip-text text-transparent">
               QueueLess
             </span>
           </h1>
           <p className="text-sm sm:text-base text-slate-600 mt-3 leading-relaxed">
-            An AI-powered digital queue management platform that eliminates overcrowding at
-            hospitals, banks, ration distributors, and government offices with real-time
-            wait predictions and smart counter routing.
+            {t.heroSub}
           </p>
 
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
@@ -103,7 +103,7 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
               onClick={onEnterApp}
               className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500 text-white font-extrabold text-sm shadow-lg shadow-sky-500/25 hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2"
             >
-              Launch Live App &amp; Book Token
+              {t.launchAppBtn}
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
@@ -111,7 +111,7 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
               className="px-6 py-3.5 rounded-2xl glass-pill text-slate-800 font-bold text-sm hover:bg-white transition flex items-center justify-center gap-2"
             >
               <BellRing className="w-4 h-4 text-indigo-600" />
-              Operator &amp; AI Console
+              {t.operatorConsoleBtn}
             </button>
           </div>
         </div>

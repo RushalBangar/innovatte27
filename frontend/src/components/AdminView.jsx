@@ -11,6 +11,11 @@ import {
   AlertTriangle,
   Lock,
   Plus,
+  Layers,
+  Pencil,
+  Trash2,
+  Save,
+  X,
 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 import { predictWaitAndCounter } from '../data/mockData';
@@ -24,6 +29,11 @@ export default function AdminView() {
     advanceCounter,
     toggleCounterStatus,
     addCounterToCentre,
+    deleteCounterFromCentre,
+    addDepartmentToCentre,
+    updateDepartmentInCentre,
+    deleteDepartmentFromCentre,
+    updateServiceCentre,
     pushToast,
   } = useQueue();
 
@@ -32,6 +42,13 @@ export default function AdminView() {
   const [selectedCentreId, setSelectedCentreId] = useState(scopedCentreId);
   const [verifyInput, setVerifyInput] = useState('');
   const [newCounterName, setNewCounterName] = useState('');
+
+  // Service / Department management state
+  const [newDeptName, setNewDeptName] = useState('');
+  const [newDeptPrefix, setNewDeptPrefix] = useState('');
+  const [newDeptMins, setNewDeptMins] = useState(5);
+  const [editingDeptId, setEditingDeptId] = useState(null);
+  const [editDeptForm, setEditDeptForm] = useState({ name: '', avgMins: 5 });
 
   useEffect(() => {
     if (!isSuperAdmin) {
@@ -74,6 +91,33 @@ export default function AdminView() {
     setNewCounterName('');
   };
 
+  const handleAddService = (e) => {
+    e.preventDefault();
+    if (!newDeptName.trim()) return;
+    addDepartmentToCentre(centre.id, {
+      name: newDeptName,
+      prefix: newDeptPrefix,
+      avgMins: newDeptMins,
+    });
+    setNewDeptName('');
+    setNewDeptPrefix('');
+    setNewDeptMins(5);
+  };
+
+  const startEditDept = (dept) => {
+    setEditingDeptId(dept.id);
+    setEditDeptForm({ name: dept.name, avgMins: dept.avgMins });
+  };
+
+  const saveEditDept = (deptId) => {
+    if (!editDeptForm.name.trim()) return;
+    updateDepartmentInCentre(centre.id, deptId, {
+      name: editDeptForm.name.trim(),
+      avgMins: Number(editDeptForm.avgMins) || 5,
+    });
+    setEditingDeptId(null);
+  };
+
   return (
     <div className="space-y-4">
       {/* Centre Scope Header & QR Verify */}
@@ -81,7 +125,7 @@ export default function AdminView() {
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
-              {isSuperAdmin ? 'Super Admin View · Any Centre' : 'Centre Admin · Scoped Access'}
+              {isSuperAdmin ? 'Super Admin View · Any Platform' : 'Platform Admin · Scoped Access'}
             </span>
             {!isSuperAdmin && (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/12 text-indigo-700 border border-indigo-500/25">
@@ -104,13 +148,27 @@ export default function AdminView() {
               ))}
             </select>
           ) : (
-            <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
-                {centre.name}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {centre.address} · Admin: {user.name}
-              </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <div>
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
+                  {centre.name}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {centre.address} · Admin: {user.name}
+                </p>
+              </div>
+              <select
+                value={centre.crowdLevel}
+                onChange={(e) =>
+                  updateServiceCentre(centre.id, { crowdLevel: e.target.value })
+                }
+                className="glass-input rounded-xl px-2.5 py-1.5 text-xs font-bold"
+                title="Update live crowd status"
+              >
+                <option value="Low">Low Crowd</option>
+                <option value="Medium">Medium Crowd</option>
+                <option value="High">High Crowd</option>
+              </select>
             </div>
           )}
         </div>
@@ -135,7 +193,132 @@ export default function AdminView() {
         </form>
       </div>
 
-      {/* AI Smart Counter Allocation Banner */}
+      {/* Services / Departments Offered to Citizens */}
+      <div className="glass rounded-3xl p-4 sm:p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
+            <Layers className="w-4 h-4 text-indigo-600" />
+            Services Offered on {centre.name} ({centre.departments.length})
+          </h3>
+          <span className="text-[11px] text-slate-500">
+            Citizens can book tokens for these services
+          </span>
+        </div>
+
+        <form onSubmit={handleAddService} className="grid grid-cols-1 sm:grid-cols-6 gap-2">
+          <input
+            type="text"
+            value={newDeptName}
+            onChange={(e) => setNewDeptName(e.target.value)}
+            placeholder="New service name (e.g. Cardiology OPD)"
+            className="sm:col-span-3 glass-input rounded-xl px-3 py-2 text-xs"
+            required
+          />
+          <input
+            type="text"
+            value={newDeptPrefix}
+            onChange={(e) => setNewDeptPrefix(e.target.value)}
+            placeholder="Prefix (CRD)"
+            maxLength={4}
+            className="glass-input rounded-xl px-3 py-2 text-xs uppercase"
+          />
+          <input
+            type="number"
+            min="1"
+            max="60"
+            value={newDeptMins}
+            onChange={(e) => setNewDeptMins(e.target.value)}
+            placeholder="Mins"
+            className="glass-input rounded-xl px-3 py-2 text-xs"
+          />
+          <button
+            type="submit"
+            className="py-2 px-3 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center justify-center gap-1 hover:bg-indigo-500 transition"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Service
+          </button>
+        </form>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {centre.departments.map((dept) => {
+            const isEditing = editingDeptId === dept.id;
+            return (
+              <div
+                key={dept.id}
+                className="rounded-2xl bg-white/70 border border-slate-200/80 p-3"
+              >
+                {isEditing ? (
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      value={editDeptForm.name}
+                      onChange={(e) =>
+                        setEditDeptForm((f) => ({ ...f, name: e.target.value }))
+                      }
+                      className="w-full glass-input rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <input
+                        type="number"
+                        min="1"
+                        max="60"
+                        value={editDeptForm.avgMins}
+                        onChange={(e) =>
+                          setEditDeptForm((f) => ({ ...f, avgMins: e.target.value }))
+                        }
+                        className="w-20 glass-input rounded-lg px-2 py-1 text-xs"
+                      />
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => setEditingDeptId(null)}
+                          className="p-1.5 rounded-lg glass-pill text-slate-600"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={() => saveEditDept(dept.id)}
+                          className="p-1.5 rounded-lg bg-sky-600 text-white"
+                        >
+                          <Save className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 truncate">{dept.name}</p>
+                      <p className="text-[11px] text-slate-500">
+                        Prefix: <strong>{dept.prefix}</strong> · ~{dept.avgMins}m/visitor
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() => startEditDept(dept)}
+                        className="p-1.5 rounded-lg bg-sky-500/10 text-sky-700 hover:bg-sky-500/20"
+                        title="Edit service"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      {centre.departments.length > 1 && (
+                        <button
+                          onClick={() => deleteDepartmentFromCentre(centre.id, dept.id)}
+                          className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 hover:bg-rose-500/20"
+                          title="Delete service"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* AI Smart Counter Allocation Banner + Add Counter */}
       <div className="glass rounded-2xl p-3.5 border-sky-500/30 bg-sky-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Sparkles className="w-5 h-5 text-sky-600 shrink-0" />
@@ -167,32 +350,42 @@ export default function AdminView() {
       {/* Counters Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
         {centre.counters.map((cnt) => (
-          <motion.div
+          <div
             key={cnt.id}
-            layout
             className="glass rounded-3xl p-4 flex flex-col justify-between"
           >
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-bold text-sm text-slate-900">{cnt.name}</h3>
-                <button
-                  onClick={() => toggleCounterStatus(centre.id, cnt.id)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 border transition ${
-                    cnt.status === 'open'
-                      ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30'
-                      : 'bg-amber-500/15 text-amber-700 border-amber-500/30'
-                  }`}
-                >
-                  {cnt.status === 'open' ? (
-                    <>
-                      <Play className="w-3 h-3" /> Open
-                    </>
-                  ) : (
-                    <>
-                      <Pause className="w-3 h-3" /> Paused
-                    </>
+                <h3 className="font-bold text-sm text-slate-900 truncate">{cnt.name}</h3>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    onClick={() => toggleCounterStatus(centre.id, cnt.id)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 border transition ${
+                      cnt.status === 'open'
+                        ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30'
+                        : 'bg-amber-500/15 text-amber-700 border-amber-500/30'
+                    }`}
+                  >
+                    {cnt.status === 'open' ? (
+                      <>
+                        <Play className="w-3 h-3" /> Open
+                      </>
+                    ) : (
+                      <>
+                        <Pause className="w-3 h-3" /> Paused
+                      </>
+                    )}
+                  </button>
+                  {centre.counters.length > 1 && (
+                    <button
+                      onClick={() => deleteCounterFromCentre(centre.id, cnt.id)}
+                      className="p-1.5 rounded-full bg-rose-500/10 text-rose-600 hover:bg-rose-500/20"
+                      title="Delete counter"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
                   )}
-                </button>
+                </div>
               </div>
 
               <div className="mt-4 flex items-end justify-between">
@@ -225,7 +418,7 @@ export default function AdminView() {
                 No-Show
               </button>
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
 

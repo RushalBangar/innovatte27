@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, lazy, Suspense } from 'react';
 import { motion } from 'framer-motion';
 import {
   Search,
@@ -16,7 +16,8 @@ import {
 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 import { predictWaitAndCounter } from '../data/mockData';
-import CentreMap from './CentreMap';
+
+const CentreMap = lazy(() => import('./CentreMap'));
 
 const CATEGORY_ICONS = {
   hospital: Building2,
@@ -74,10 +75,10 @@ export default function DiscoverView({ onSelectCentre }) {
               AI-Powered Queue Transparency
             </span>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
-              Skip the physical line.
+              {t.skipLineTitle}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-              Book digital tokens for Hospitals, Banks, Ration Stores &amp; Govt offices.
+              {t.skipLineSub}
             </p>
           </div>
           <div className="flex items-center gap-1 glass-pill rounded-xl p-1 self-start sm:self-center">
@@ -138,7 +139,15 @@ export default function DiscoverView({ onSelectCentre }) {
 
       {/* Map or List View */}
       {viewMode === 'map' ? (
-        <CentreMap centres={filtered} onBook={onSelectCentre} />
+        <Suspense
+          fallback={
+            <div className="glass rounded-3xl h-[380px] flex items-center justify-center text-xs font-semibold text-slate-500">
+              Loading interactive map...
+            </div>
+          }
+        >
+          <CentreMap centres={filtered} onBook={onSelectCentre} />
+        </Suspense>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {filtered.map((centre, idx) => {
@@ -148,11 +157,8 @@ export default function DiscoverView({ onSelectCentre }) {
             const totalQueue = centre.counters.reduce((s, c) => s + c.queueCount, 0);
 
             return (
-              <motion.div
+              <div
                 key={centre.id}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.05 }}
                 className="glass glass-card-hover rounded-3xl p-4 sm:p-5 flex flex-col justify-between"
               >
                 <div>
@@ -223,7 +229,7 @@ export default function DiscoverView({ onSelectCentre }) {
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
-              </motion.div>
+              </div>
             );
           })}
         </div>
