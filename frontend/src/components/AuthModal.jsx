@@ -1,22 +1,68 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ShieldCheck, Chrome, Sparkles, Crown } from 'lucide-react';
+import { X, ShieldCheck, Chrome, Sparkles, Crown, LogOut } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
+import { isFirebaseConfigured, signInWithGoogle, signOutFirebase } from '../lib/firebase';
+import { api } from '../lib/api';
 
 export default function AuthModal({ open, onClose }) {
-  const { user, setUser, setRole, pushToast } = useQueue();
+  const { user, setUser, setRole, pushToast, authMode, dbMode, connectionStatus } = useQueue();
+  const [loading, setLoading] = useState(false);
 
   if (!open) return null;
+
+  const handleGoogleSignIn = async () => {
+    if (!isFirebaseConfigured) {
+      handleRoleSignIn('Aarav Sharma', 'aarav.sharma@queueless.in', 'citizen');
+      pushToast(
+        'Demo Profile Active',
+        'Add VITE_FIREBASE_* values in frontend/.env to enable real Google OAuth.',
+        'info'
+      );
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { user: fbUser } = await signInWithGoogle();
+      setUser({
+        ...fbUser,
+        assignedCentreId: user.assignedCentreId || 'hosp-1',
+      });
+      try {
+        await api.authMe();
+      } catch {
+        // backend may still be offline
+      }
+      pushToast('Signed In with Google', `Welcome, ${fbUser.name}`, 'success');
+      onClose();
+    } catch (err) {
+      pushToast('Sign-In Failed', err.message, 'warning');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleRoleSignIn = (name, email, nextRole, assignedCentreId = null) => {
     setUser({
       name,
       email,
-      provider: 'Firebase OAuth',
+      provider: isFirebaseConfigured ? 'Demo Override' : 'Demo Mode (Firebase Ready)',
       assignedCentreId: assignedCentreId || user.assignedCentreId || 'hosp-1',
     });
     if (nextRole) setRole(nextRole);
     pushToast('Signed In', `${name} (${nextRole.replace('_', ' ')})`, 'success');
+    onClose();
+  };
+
+  const handleSignOut = async () => {
+    await signOutFirebase();
+    setUser({
+      name: 'Guest Citizen',
+      email: 'guest@queueless.in',
+      provider: 'Signed Out',
+    });
+    pushToast('Signed Out', 'You are now browsing as guest.', 'info');
     onClose();
   };
 
@@ -39,7 +85,7 @@ export default function AuthModal({ open, onClose }) {
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600">
               <ShieldCheck className="w-4 h-4" />
-              Firebase OAuth &amp; Role Access
+              {isFirebaseConfigured ? 'Firebase OAuth Live' : 'Firebase OAuth & Role Access'}
             </span>
             <button
               onClick={onClose}
@@ -54,15 +100,34 @@ export default function AuthModal({ open, onClose }) {
             Signed in as <strong className="text-slate-800">{user.email}</strong>
           </p>
 
+          <div className="mt-3 rounded-2xl bg-white/65 border border-slate-200/80 px-3 py-2 flex items-center justify-between text-[11px] text-slate-600">
+            <span>API: <strong className="text-slate-800">{connectionStatus}</strong></span>
+            <span>DB: <strong className="text-slate-800">{dbMode}</strong></span>
+            <span>Auth: <strong className="text-slate-800">{authMode}</strong></span>
+          </div>
+
           <button
-            onClick={() =>
-              handleRoleSignIn('Aarav Sharma', 'aarav.sharma@queueless.in', 'citizen')
-            }
-            className="mt-4 w-full py-3 rounded-2xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2 hover:bg-slate-800 transition shadow-sm"
+            onClick={handleGoogleSignIn}
+            disabled={loading}
+            className="mt-4 w-full py-3 rounded-2xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-2 hover:bg-slate-800 disabled:opacity-60 transition shadow-sm"
           >
             <Chrome className="w-4 h-4" />
-            Continue with Google (Firebase)
+            {loading
+              ? 'Signing in...'
+              : isFirebaseConfigured
+              ? 'Continue with Google'
+              : 'Continue with Google (Firebase Ready)'}
           </button>
+
+          {isFirebaseConfigured && (
+            <button
+              onClick={handleSignOut}
+              className="mt-2 w-full py-2 rounded-xl glass-pill text-xs font-semibold text-rose-600 flex items-center justify-center gap-1.5 hover:bg-rose-50 transition"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Sign Out
+            </button>
+          )}
 
           <div className="mt-5 pt-4 border-t border-slate-200/80">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1">

@@ -13,9 +13,9 @@ export default function KioskView() {
 
   const centre = centres.find((c) => c.id === centreId) || centres[0];
 
-  const handleIssue = (e) => {
+  const handleIssue = async (e) => {
     e.preventDefault();
-    const created = bookToken({
+    const created = await bookToken({
       centreId: centre.id,
       departmentId: centre.departments[0].id,
       visitorName: visitorName.trim() || 'Walk-in Visitor',

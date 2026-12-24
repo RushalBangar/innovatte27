@@ -1,10 +1,13 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import {
   SERVICE_CENTRES,
   INITIAL_QUEUE_TOKENS,
+  PEAK_HOUR_FORECAST,
+  AI_METRICS,
   predictWaitAndCounter,
 } from '../data/mockData';
 import { TRANSLATIONS } from '../data/translations';
+import { api, connectQueueSocket } from '../lib/api';
 
 const QueueContext = createContext(null);
 
@@ -41,7 +44,7 @@ export function QueueProvider({ children }) {
   const [user, setUser] = useState({
     name: 'Aarav Sharma',
     email: 'aarav.sharma@queueless.in',
-    provider: 'Firebase OAuth',
+    provider: 'Demo Mode (Firebase Ready)',
     assignedCentreId: 'hosp-1',
   });
   const [toasts, setToasts] = useState([]);
@@ -51,9 +54,20 @@ export function QueueProvider({ children }) {
       time: '09:12 AM',
       to: 'Ramesh Kulkarni',
       message:
-        'QueueLess: Token OPD-017 confirmed at District Civil Hospital (Counter C2). Est. wait: 16-21 mins.',
+        'QueueLess: Token OPD-017 confirmed at District Civil Hospital (Counter C2). Est. wait: 8-12 mins.',
     },
   ]);
+
+  // Backend integration metadata
+  const [connectionStatus, setConnectionStatus] = useState('connecting'); // 'connecting' | 'live' | 'offline'
+  const [dbMode, setDbMode] = useState('memory');
+  const [authMode, setAuthMode] = useState('demo');
+  const [analytics, setAnalytics] = useState({
+    ...AI_METRICS,
+    peakHourForecast: PEAK_HOUR_FORECAST,
+    modelInfo: 'Client preview (connecting to scikit-learn API...)',
+  });
+  const backendOnlineRef = useRef(false);
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
 
@@ -65,11 +79,139 @@ export function QueueProvider({ children }) {
     }, 4200);
   }, []);
 
+  const refreshAnalytics = useCallback(async () => {
+    if (!backendOnlineRef.current) return;
+    try {
+      const data = await api.analytics();
+      setAnalytics(data);
+    } catch {
+      // keep existing analytics
+    }
+  }, []);
+
+  // Bootstrap from FastAPI backend + subscribe to live WebSocket events
+  useEffect(() => {
+    let mounted = true;
+
+    api
+      .bootstrap()
+      .then((data) => {
+        if (!mounted) return;
+        backendOnlineRef.current = true;
+        setCentres(data.centres.map((c) => ({ ...c, active: c.active !== false })));
+        setTokens(data.tokens);
+        setSmsLog(data.smsLog);
+        if (data.analytics) setAnalytics(data.analytics);
+        setDbMode(data.dbMode || 'memory');
+        setAuthMode(data.authMode || 'demo');
+      })
+      .catch(() => {
+        if (!mounted) return;
+        backendOnlineRef.current = false;
+        setConnectionStatus('offline');
+      });
+
+    const disconnect = connectQueueSocket({
+      onStatus: (status) => {
+        if (!mounted) return;
+        if (status === 'live') {
+          backendOnlineRef.current = true;
+        }
+        setConnectionStatus(status);
+      },
+      onEvent: (msg) => {
+        if (!mounted || !msg?.type) return;
+        const payload = msg.payload || {};
+        switch (msg.type) {
+          case 'snapshot':
+            if (payload.centres) setCentres(payload.centres);
+            if (payload.tokens) setTokens(payload.tokens);
+            if (payload.smsLog) setSmsLog(payload.smsLog);
+            if (payload.dbMode) setDbMode(payload.dbMode);
+            if (payload.authMode) setAuthMode(payload.authMode);
+            break;
+          case 'token_booked':
+            if (payload.centres) setCentres(payload.centres);
+            if (payload.token) {
+              setTokens((prev) =>
+                prev.some((tk) => tk.id === payload.token.id)
+                  ? prev
+                  : [...prev, payload.token]
+              );
+            }
+            if (payload.sms) {
+              setSmsLog((prev) =>
+                prev.some((s) => s.id === payload.sms.id) ? prev : [payload.sms, ...prev]
+              );
+            }
+            refreshAnalytics();
+            break;
+          case 'token_cancelled':
+            if (payload.centres) setCentres(payload.centres);
+            if (payload.tokens) setTokens(payload.tokens);
+            refreshAnalytics();
+            break;
+          case 'counter_advanced':
+            if (payload.centres) setCentres(payload.centres);
+            if (payload.tokens) setTokens(payload.tokens);
+            refreshAnalytics();
+            break;
+          case 'counter_toggled':
+            if (payload.centres) setCentres(payload.centres);
+            break;
+          default:
+            break;
+        }
+      },
+    });
+
+    return () => {
+      mounted = false;
+      disconnect();
+    };
+  }, [refreshAnalytics]);
+
   const bookToken = useCallback(
-    ({ centreId, departmentId, visitorName, priority = 'standard', isWalkIn = false }) => {
+    async ({ centreId, departmentId, visitorName, priority = 'standard', isWalkIn = false }) => {
       const centre = centres.find((c) => c.id === centreId);
       if (!centre) return null;
 
+      if (backendOnlineRef.current) {
+        try {
+          const result = await api.bookToken({
+            centreId,
+            departmentId,
+            visitorName: visitorName || user.name,
+            priority,
+            isWalkIn,
+          });
+          const newToken = result.token;
+          setTokens((prev) =>
+            prev.some((tk) => tk.id === newToken.id) ? prev : [...prev, newToken]
+          );
+          if (result.centres) setCentres(result.centres);
+          if (result.sms) {
+            setSmsLog((prev) =>
+              prev.some((s) => s.id === result.sms.id) ? prev : [result.sms, ...prev]
+            );
+          }
+          if (!isWalkIn) {
+            setActiveUserTokenId(newToken.id);
+          }
+          pushToast(
+            `Token ${newToken.tokenNumber} Confirmed`,
+            `Assigned to Counter ${newToken.counterId} · AI Est. ${newToken.estMinWait}-${newToken.estMaxWait} mins`,
+            'success'
+          );
+          refreshAnalytics();
+          return newToken;
+        } catch (err) {
+          pushToast('Booking Error', err.message, 'warning');
+          return null;
+        }
+      }
+
+      // Local fallback when backend is offline
       const dept =
         centre.departments.find((d) => d.id === departmentId) || centre.departments[0];
       const ai = predictWaitAndCounter(centre, priority);
@@ -135,13 +277,28 @@ export function QueueProvider({ children }) {
 
       return newToken;
     },
-    [centres, tokens, user.name, pushToast]
+    [centres, tokens, user.name, pushToast, refreshAnalytics]
   );
 
   const cancelToken = useCallback(
-    (tokenId) => {
+    async (tokenId) => {
       const target = tokens.find((tk) => tk.id === tokenId);
       if (!target) return;
+
+      if (backendOnlineRef.current) {
+        try {
+          const result = await api.cancelToken(tokenId);
+          if (result.centres) setCentres(result.centres);
+          if (result.tokens) setTokens(result.tokens);
+          if (activeUserTokenId === tokenId) setActiveUserTokenId(null);
+          pushToast('Token Cancelled', `${target.tokenNumber} has been released.`, 'warning');
+          refreshAnalytics();
+          return;
+        } catch (err) {
+          pushToast('Cancel Failed', err.message, 'warning');
+          return;
+        }
+      }
 
       setTokens((prev) =>
         prev.map((tk) => (tk.id === tokenId ? { ...tk, status: 'cancelled' } : tk))
@@ -164,11 +321,39 @@ export function QueueProvider({ children }) {
       }
       pushToast('Token Cancelled', `${target.tokenNumber} has been released.`, 'warning');
     },
-    [tokens, activeUserTokenId, pushToast]
+    [tokens, activeUserTokenId, pushToast, refreshAnalytics]
   );
 
   const advanceCounter = useCallback(
-    (centreId, counterId, outcome = 'completed') => {
+    async (centreId, counterId, outcome = 'completed') => {
+      if (backendOnlineRef.current) {
+        try {
+          const result = await api.advanceCounter(centreId, counterId, outcome);
+          if (result.centres) setCentres(result.centres);
+          if (result.tokens) setTokens(result.tokens);
+          const nextToken = result.nextToken;
+          if (nextToken) {
+            pushToast(
+              outcome === 'no-show'
+                ? `Marked ${nextToken.tokenNumber} No-Show`
+                : `Now Serving ${nextToken.tokenNumber}`,
+              `${nextToken.visitorName} at Counter ${counterId}`,
+              outcome === 'no-show' ? 'warning' : 'info'
+            );
+          } else {
+            pushToast(
+              `Counter ${counterId} Advanced`,
+              'Queue count updated & AI recalculated.',
+              'info'
+            );
+          }
+          refreshAnalytics();
+          return;
+        } catch (err) {
+          pushToast('Action Failed', err.message, 'warning');
+          return;
+        }
+      }
       const priorityWeight = { emergency: 3, elderly: 2, pwd: 2, standard: 1 };
       const waiting = tokens
         .filter((tk) => tk.centreId === centreId && tk.status === 'waiting')
@@ -223,24 +408,53 @@ export function QueueProvider({ children }) {
         pushToast(`Counter ${counterId} Advanced`, 'Queue count updated & AI recalculated.', 'info');
       }
     },
-    [tokens, pushToast]
+    [tokens, pushToast, refreshAnalytics]
   );
 
-  const toggleCounterStatus = useCallback((centreId, counterId) => {
-    setCentres((prev) =>
-      prev.map((c) => {
-        if (c.id !== centreId) return c;
-        return {
-          ...c,
-          counters: c.counters.map((cnt) =>
-            cnt.id === counterId
-              ? { ...cnt, status: cnt.status === 'open' ? 'paused' : 'open' }
-              : cnt
-          ),
-        };
-      })
-    );
-  }, []);
+  const toggleCounterStatus = useCallback(
+    async (centreId, counterId) => {
+      if (backendOnlineRef.current) {
+        try {
+          const result = await api.toggleCounter(centreId, counterId);
+          if (result.centres) setCentres(result.centres);
+          return;
+        } catch (err) {
+          pushToast('Toggle Failed', err.message, 'warning');
+          return;
+        }
+      }
+
+      setCentres((prev) =>
+        prev.map((c) => {
+          if (c.id !== centreId) return c;
+          return {
+            ...c,
+            counters: c.counters.map((cnt) =>
+              cnt.id === counterId
+                ? { ...cnt, status: cnt.status === 'open' ? 'paused' : 'open' }
+                : cnt
+            ),
+          };
+        })
+      );
+    },
+    [pushToast]
+  );
+
+  const verifyTokenRemote = useCallback(
+    async (code) => {
+      if (backendOnlineRef.current) {
+        try {
+          const res = await api.verifyToken(code);
+          return res.token;
+        } catch {
+          return null;
+        }
+      }
+      return tokens.find((tk) => tk.tokenNumber.toUpperCase() === code.toUpperCase()) || null;
+    },
+    [tokens]
+  );
 
   // Centre Admin: add a new counter to their assigned centre
   const addCounterToCentre = useCallback(
@@ -369,6 +583,10 @@ export function QueueProvider({ children }) {
         toasts,
         pushToast,
         smsLog,
+        analytics,
+        connectionStatus,
+        dbMode,
+        authMode,
         bookToken,
         cancelToken,
         advanceCounter,
@@ -378,6 +596,7 @@ export function QueueProvider({ children }) {
         toggleCentreActive,
         addCentreAdmin,
         removeCentreAdmin,
+        verifyTokenRemote,
       }}
     >
       {children}

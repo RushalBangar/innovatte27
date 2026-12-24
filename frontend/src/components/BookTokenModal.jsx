@@ -21,9 +21,9 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
     { id: 'emergency', label: t.emergency },
   ];
 
-  const handleConfirm = (e) => {
+  const handleConfirm = async (e) => {
     e.preventDefault();
-    const created = bookToken({
+    const created = await bookToken({
       centreId: centre.id,
       departmentId,
       visitorName: visitorName.trim() || user.name,

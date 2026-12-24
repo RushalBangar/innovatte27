@@ -3,7 +3,9 @@ import { Sparkles, Globe, UserCircle2, ShieldCheck, Radio } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 
 export default function TopBar({ onOpenAuth, installPrompt, onInstall, onGoHome }) {
-  const { t, lang, setLang, role, setRole, user } = useQueue();
+  const { t, lang, setLang, role, setRole, user, connectionStatus, dbMode } = useQueue();
+
+  const isLive = connectionStatus === 'live';
 
   const roles = [
     { id: 'citizen', label: 'Citizen' },
@@ -30,9 +32,16 @@ export default function TopBar({ onOpenAuth, installPrompt, onInstall, onGoHome 
               <span className="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 truncate">
                 {t.appTitle}
               </span>
-              <span className="hidden xs:inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
-                <Radio className="w-2.5 h-2.5 animate-pulse" />
-                LIVE
+              <span
+                className={`hidden xs:inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${
+                  isLive
+                    ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-700 border-amber-500/30'
+                }`}
+                title={isLive ? `WebSocket Live · DB: ${dbMode}` : 'Offline / Demo fallback'}
+              >
+                <Radio className={`w-2.5 h-2.5 ${isLive ? 'animate-pulse' : ''}`} />
+                {isLive ? 'LIVE' : 'DEMO'}
               </span>
             </div>
             <p className="text-[11px] text-slate-500 truncate">{t.tagline}</p>
