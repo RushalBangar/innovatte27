@@ -8,6 +8,7 @@ import {
 } from '../data/mockData';
 import { TRANSLATIONS } from '../data/translations';
 import { api, connectQueueSocket } from '../lib/api';
+import { isSupabaseConfigured, supabase, getVerifiedProfile } from '../lib/supabase';
 
 const QueueContext = createContext(null);
 
@@ -44,9 +45,12 @@ export function QueueProvider({ children }) {
   const [user, setUser] = useState({
     name: 'Aarav Sharma',
     email: 'aarav.sharma@queueless.in',
-    provider: 'Demo Mode (Firebase Ready)',
+    provider: isSupabaseConfigured ? 'Supabase Auth' : 'Demo Mode (Supabase Ready)',
+    authRole: 'citizen',
     assignedCentreId: 'hosp-1',
   });
+  const [isAuthenticated, setIsAuthenticated] = useState(!isSupabaseConfigured);
+  const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [toasts, setToasts] = useState([]);
   const [smsLog, setSmsLog] = useState([
     {
@@ -87,6 +91,58 @@ export function QueueProvider({ children }) {
     } catch {
       // keep existing analytics
     }
+  }, []);
+
+  // Sync Supabase Auth session & verified app_metadata role
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      setAuthLoading(false);
+      setIsAuthenticated(true);
+      return;
+    }
+
+    let mounted = true;
+    const syncSession = async () => {
+      const profile = await getVerifiedProfile();
+      if (!mounted) return;
+      if (profile) {
+        setUser(profile);
+        setIsAuthenticated(true);
+      } else {
+        setUser({
+          name: 'Guest Citizen',
+          email: 'guest@queueless.in',
+          provider: 'Signed Out',
+          authRole: 'citizen',
+          assignedCentreId: 'hosp-1',
+        });
+        setIsAuthenticated(false);
+      }
+      setAuthLoading(false);
+    };
+
+    syncSession();
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      if (session) {
+        syncSession();
+      } else {
+        setUser({
+          name: 'Guest Citizen',
+          email: 'guest@queueless.in',
+          provider: 'Signed Out',
+          authRole: 'citizen',
+          assignedCentreId: 'hosp-1',
+        });
+        setIsAuthenticated(false);
+        setAuthLoading(false);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      listener?.subscription?.unsubscribe();
+    };
   }, []);
 
   // Bootstrap from FastAPI backend + subscribe to live WebSocket events
@@ -580,6 +636,8 @@ export function QueueProvider({ children }) {
         t,
         user,
         setUser,
+        isAuthenticated,
+        authLoading,
         toasts,
         pushToast,
         smsLog,

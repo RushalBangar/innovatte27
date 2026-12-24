@@ -2,55 +2,56 @@
 
 Stack:
 - **Frontend:** React + Vite + Tailwind PWA → **Vercel**
-- **Backend:** FastAPI + WebSocket + scikit-learn + Firebase Admin → **Render**
-- **Database:** **Supabase** (Postgres)
-- **Auth:** **Firebase Authentication** (Google Sign-In)
+- **Backend:** FastAPI + WebSocket + scikit-learn → **Render**
+- **Database + Auth:** **Supabase** (Postgres + RLS + Supabase Auth with `app_metadata` roles)
 
-## 1. Set up Supabase (Database)
+## 1. Set up Supabase (Database + Auth + RLS)
 1. Create a new project at https://supabase.com.
 2. Open **SQL Editor** → paste and run [backend/supabase_schema.sql](backend/supabase_schema.sql).
-3. Copy from **Project Settings → API**:
-   - `Project URL` → `SUPABASE_URL`
-   - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (keep secret, backend only!)
+   - Creates all 6 tables, indexes, seed rows, explicit Data API `GRANT`s, and RLS policies using `TO authenticated`, `(select auth.uid())`, and `app_metadata.role` (never `user_metadata`).
+3. Go to **Project Settings → API Keys** and copy:
+   - `Project URL` → `SUPABASE_URL` / `VITE_SUPABASE_URL`
+   - **Publishable key** (`sb_publishable_...`) → `VITE_SUPABASE_PUBLISHABLE_KEY` *(safe for frontend)*
+   - **Secret key** (`sb_secret_...`) → `SUPABASE_SECRET_KEY` *(backend only — NEVER expose in `VITE_*`!)*
+4. Go to **Authentication → Sign In / Providers**:
+   - Enable **Email** (and optionally **Google** OAuth).
+5. Go to **Authentication → URL Configuration**:
+   - Add `http://127.0.0.1:5173/**`, `http://localhost:5173/**`, and your deployed `https://your-app.vercel.app/**` to **Redirect URLs**.
+6. To grant `admin` or `super_admin` roles to a signed-up user, run in SQL Editor:
+   ```sql
+   update auth.users
+   set raw_app_meta_data = raw_app_meta_data || '{"role": "super_admin"}'::jsonb
+   where email = 'owner@queueless.in';
+   ```
+   *(Have the user sign out and back in to refresh their JWT.)*
 
-## 2. Set up Firebase Auth
-1. Create a project at https://console.firebase.google.com.
-2. Enable **Authentication → Sign-in method → Google**.
-3. Register a Web App and copy the config values into `frontend/.env` (see `frontend/.env.example`):
-   - `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`.
-4. Under **Project Settings → Service accounts → Generate new private key**, download the JSON file and either:
-   - Paste its minified JSON content into `FIREBASE_SERVICE_ACCOUNT_JSON` on Render, OR
-   - Save it locally as `backend/firebase-service-account.json` (git-ignored) and set `FIREBASE_SERVICE_ACCOUNT_PATH=firebase-service-account.json`.
-5. In **Authentication → Settings → Authorized domains**, add your deployed Vercel domain (`*.vercel.app` or custom domain).
-
-## 3. Deploy Backend to Render
+## 2. Deploy Backend to Render
 1. Push this repository to GitHub.
-2. In https://render.com, click **New → Blueprint** and select this repo (it detects `render.yaml`).
-3. Fill in the environment variables:
+2. In https://render.com, click **New → Blueprint** and select this repo (reads `render.yaml`).
+3. Fill in:
    - `CORS_ORIGINS` = `https://your-app.vercel.app`
    - `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `FIREBASE_PROJECT_ID`
-   - `FIREBASE_SERVICE_ACCOUNT_JSON`
-   - `ALLOW_DEMO_AUTH` = `true` (or `false` to require Firebase sign-in strictly)
-4. After deploy, verify `https://your-api.onrender.com/api/health` returns `{"status":"ok","dbMode":"supabase","authMode":"firebase","mlReady":true}`.
+   - `SUPABASE_SECRET_KEY` (`sb_secret_...`)
+   - `ALLOW_DEMO_AUTH` = `false` in production (or `true` for open demo mode)
+4. Verify `https://your-api.onrender.com/api/health` returns `{"status":"ok","dbMode":"supabase","authMode":"supabase","mlReady":true}`.
 
-## 4. Deploy Frontend to Vercel
+## 3. Deploy Frontend to Vercel
 1. In https://vercel.com, click **Add New → Project** and import this repo.
-2. Set **Root Directory** to `frontend` (Framework: Vite; `frontend/vercel.json` is already included for SPA rewrites).
+2. Set **Root Directory** to `frontend` (`frontend/vercel.json` handles SPA rewrites).
 3. Add Environment Variables:
    - `VITE_API_BASE_URL` = `https://your-api.onrender.com`
    - `VITE_WS_BASE_URL` = `wss://your-api.onrender.com`
-   - All `VITE_FIREBASE_*` variables from step 2.
-4. Deploy! Copy your Vercel URL back into Render's `CORS_ORIGINS` and Firebase's Authorized Domains.
+   - `VITE_SUPABASE_URL` = `https://<project-ref>.supabase.co`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY` = `sb_publishable_...`
+4. Deploy! Copy your Vercel URL into Render's `CORS_ORIGINS` and Supabase **Redirect URLs**.
 
-## Local Development
-Backend:
-```powershell
-backend\.venv\Scripts\uvicorn.exe app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
-```
-Frontend:
-```powershell
-npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173
-```
-Note: If Supabase or Firebase env vars are not filled yet, the backend automatically runs with a seeded in-memory store (`dbMode: "memory"`) and demo auth (`authMode: "demo"`) while still running the real scikit-learn ML models and WebSocket server.
+## Protected Routes
+- **Frontend (`ProtectedRoute.jsx`):**
+  - `My Token` → requires authenticated Supabase session
+  - `Admin` → requires `app_metadata.role` in `['admin', 'super_admin']`
+  - `Super Admin` → requires `app_metadata.role === 'super_admin'`
+- **Backend (`app/auth.py`):**
+  - Verifies Bearer JWTs via `supabase.auth.get_user(token)` (with JWKS `ES256`/`RS256` fallback).
+  - `POST /api/tokens`, `POST /api/tokens/{id}/cancel` → authenticated user (cancel checks owner or admin).
+  - `GET /api/tokens/verify/{code}`, `POST .../advance`, `POST .../toggle` → `admin` or `super_admin` only.
+- When `VITE_SUPABASE_*` / `SUPABASE_*` env vars aren't filled yet, both frontend and backend gracefully run in demo mode (`dbMode: "memory"`, `authMode: "demo"`).

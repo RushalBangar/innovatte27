@@ -13,11 +13,7 @@ services:
         sync: false
       - key: SUPABASE_URL
         sync: false
-      - key: SUPABASE_SERVICE_ROLE_KEY
-        sync: false
-      - key: FIREBASE_PROJECT_ID
-        sync: false
-      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+      - key: SUPABASE_SECRET_KEY
         sync: false
       - key: ALLOW_DEMO_AUTH
         value: "true"

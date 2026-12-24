@@ -1,10 +1,10 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from .auth import get_auth_mode, init_firebase, verify_optional_user
+from .auth import get_auth_mode, init_auth, require_roles, verify_optional_user
 from .config import settings
 from .db import repo
 from .ml import ml_engine
@@ -25,7 +25,7 @@ logger = logging.getLogger("queueless")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db_mode = repo.connect()
-    auth_mode = init_firebase()
+    auth_mode = init_auth()
     history = repo.get_history_for_ml()
     ml_engine.train(extra_history=history)
     logger.info(
@@ -40,8 +40,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="QueueLess AI Backend",
-    version="1.0.0",
-    description="FastAPI + WebSocket + scikit-learn + Firebase Auth + Supabase backend for QueueLess.",
+    version="1.1.0",
+    description="FastAPI + WebSocket + scikit-learn + Supabase Auth & Postgres backend for QueueLess.",
     lifespan=lifespan,
 )
 
@@ -111,7 +111,10 @@ async def list_tokens():
 
 
 @app.get("/api/tokens/verify/{token_number}")
-async def verify_token(token_number: str):
+async def verify_token(
+    token_number: str,
+    user: dict = Depends(require_roles("admin", "super_admin")),
+):
     found = repo.verify_token(token_number)
     if not found:
         raise HTTPException(status_code=404, detail="Token not found")
@@ -145,6 +148,16 @@ async def book_token(req: BookTokenRequest, user: dict = Depends(verify_optional
 
 @app.post("/api/tokens/{token_id}/cancel")
 async def cancel_token(token_id: str, user: dict = Depends(verify_optional_user)):
+    if get_auth_mode() == "supabase" and user.get("role") not in ("admin", "super_admin"):
+        target = next((tk for tk in repo.get_tokens() if tk["id"] == token_id), None)
+        if not target:
+            raise HTTPException(status_code=404, detail="Token not found")
+        if target.get("userUid") and target["userUid"] != user.get("uid"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only cancel your own token",
+            )
+
     result = repo.cancel_token(token_id)
     if not result:
         raise HTTPException(status_code=404, detail="Token not found")
@@ -158,7 +171,7 @@ async def advance_counter(
     centre_id: str,
     counter_id: str,
     req: AdvanceCounterRequest,
-    user: dict = Depends(verify_optional_user),
+    user: dict = Depends(require_roles("admin", "super_admin")),
 ):
     try:
         result = repo.advance_counter(centre_id, counter_id, outcome=req.outcome)
@@ -173,7 +186,7 @@ async def advance_counter(
 async def toggle_counter(
     centre_id: str,
     counter_id: str,
-    user: dict = Depends(verify_optional_user),
+    user: dict = Depends(require_roles("admin", "super_admin")),
 ):
     try:
         result = repo.toggle_counter_status(centre_id, counter_id)

@@ -1,4 +1,4 @@
-import { getCurrentIdToken } from './firebase';
+import { getCurrentAccessToken } from './supabase';
 
 export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
@@ -10,13 +10,13 @@ export const WS_BASE_URL = (
 ).replace(/\/$/, '');
 
 async function request(path, options = {}) {
-  const idToken = await getCurrentIdToken();
+  const accessToken = await getCurrentAccessToken();
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
   };
-  if (idToken) {
-    headers.Authorization = `Bearer ${idToken}`;
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
   }
 
   const res = await fetch(`${API_BASE_URL}${path}`, {

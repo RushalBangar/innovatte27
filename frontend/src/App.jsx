@@ -13,6 +13,7 @@ import AnalyticsView from './components/AnalyticsView';
 import KioskView from './components/KioskView';
 import BookTokenModal from './components/BookTokenModal';
 import AuthModal from './components/AuthModal';
+import ProtectedRoute from './components/ProtectedRoute';
 import ToastStack from './components/ToastStack';
 
 function AppShell() {
@@ -86,10 +87,43 @@ function AppShell() {
               <DiscoverView onSelectCentre={(c) => setBookingCentre(c)} />
             )}
             {activeTab === 'token' && (
-              <MyTokenView onGoDiscover={() => setActiveTab('discover')} />
+              <ProtectedRoute
+                title="Sign in to view your token"
+                description="Your digital queue pass, live alerts, and booking history are protected by Supabase Auth."
+                onOpenAuth={() => setAuthOpen(true)}
+                onFallback={() => setActiveTab('discover')}
+              >
+                <MyTokenView onGoDiscover={() => setActiveTab('discover')} />
+              </ProtectedRoute>
             )}
-            {activeTab === 'admin' && <AdminView />}
-            {activeTab === 'super_admin' && <SuperAdminView />}
+            {activeTab === 'admin' && (
+              <ProtectedRoute
+                allowedRoles={['admin', 'super_admin']}
+                title="Counter Admin Sign-In"
+                description="Sign in with an admin account to manage live counters, verify QR tokens, and call visitors."
+                onOpenAuth={() => setAuthOpen(true)}
+                onFallback={() => {
+                  setRole('citizen');
+                  setActiveTab('discover');
+                }}
+              >
+                <AdminView />
+              </ProtectedRoute>
+            )}
+            {activeTab === 'super_admin' && (
+              <ProtectedRoute
+                allowedRoles={['super_admin']}
+                title="Super Admin Console"
+                description="Platform-wide centre onboarding and admin assignment require the super_admin role."
+                onOpenAuth={() => setAuthOpen(true)}
+                onFallback={() => {
+                  setRole('citizen');
+                  setActiveTab('discover');
+                }}
+              >
+                <SuperAdminView />
+              </ProtectedRoute>
+            )}
             {activeTab === 'analytics' && <AnalyticsView />}
             {activeTab === 'kiosk' && <KioskView />}
           </motion.div>

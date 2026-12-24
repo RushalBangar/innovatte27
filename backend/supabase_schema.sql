@@ -82,7 +82,7 @@ create index if not exists idx_queue_tokens_centre_status on public.queue_tokens
 create index if not exists idx_queue_tokens_number on public.queue_tokens(token_number);
 create index if not exists idx_queue_history_centre on public.queue_history(centre_id, recorded_at);
 
--- Enable RLS (backend uses service_role key which bypasses RLS safely; public read allowed for discovery)
+-- Enable RLS on every table in public
 alter table public.service_centres enable row level security;
 alter table public.departments enable row level security;
 alter table public.counters enable row level security;
@@ -90,14 +90,57 @@ alter table public.queue_tokens enable row level security;
 alter table public.sms_logs enable row level security;
 alter table public.queue_history enable row level security;
 
+-- Explicit Data API grants (in case auto-expose is turned off in Data API settings)
+grant select on public.service_centres, public.departments, public.counters to anon, authenticated;
+grant select, insert, update on public.queue_tokens to authenticated;
+
 drop policy if exists "Public read service_centres" on public.service_centres;
-create policy "Public read service_centres" on public.service_centres for select using (true);
+create policy "Public read service_centres" on public.service_centres
+  for select
+  to anon, authenticated
+  using (true);
 
 drop policy if exists "Public read departments" on public.departments;
-create policy "Public read departments" on public.departments for select using (true);
+create policy "Public read departments" on public.departments
+  for select
+  to anon, authenticated
+  using (true);
 
 drop policy if exists "Public read counters" on public.counters;
-create policy "Public read counters" on public.counters for select using (true);
+create policy "Public read counters" on public.counters
+  for select
+  to anon, authenticated
+  using (true);
+
+-- Queue tokens: owners read/cancel their own rows; admins/super_admins manage all.
+-- Roles come strictly from app_metadata (never user_metadata).
+drop policy if exists "Read own or admin tokens" on public.queue_tokens;
+create policy "Read own or admin tokens" on public.queue_tokens
+  for select
+  to authenticated
+  using (
+    user_uid = (select auth.uid())::text
+    or (select auth.jwt() -> 'app_metadata' ->> 'role') in ('admin', 'super_admin')
+  );
+
+drop policy if exists "Insert own token" on public.queue_tokens;
+create policy "Insert own token" on public.queue_tokens
+  for insert
+  to authenticated
+  with check (user_uid = (select auth.uid())::text);
+
+drop policy if exists "Update own or admin token" on public.queue_tokens;
+create policy "Update own or admin token" on public.queue_tokens
+  for update
+  to authenticated
+  using (
+    user_uid = (select auth.uid())::text
+    or (select auth.jwt() -> 'app_metadata' ->> 'role') in ('admin', 'super_admin')
+  )
+  with check (
+    user_uid = (select auth.uid())::text
+    or (select auth.jwt() -> 'app_metadata' ->> 'role') in ('admin', 'super_admin')
+  );
 
 -- Seed Service Centres
 insert into public.service_centres (id, name, category, address, distance_km, lat, lng, crowd_level, avg_service_mins)
