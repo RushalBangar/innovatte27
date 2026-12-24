@@ -5,7 +5,7 @@ load_dotenv()
 
 
 def _parse_origins(raw: str) -> list[str]:
-    origins = [o.strip() for o in raw.split(",") if o.strip()]
+    origins = [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
     return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 
