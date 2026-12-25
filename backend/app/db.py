@@ -1,5 +1,5 @@
 import logging
-import random
+import re
 import time
 from datetime import datetime
 from typing import Any, Optional
@@ -110,6 +110,7 @@ class QueueRepository:
                         "lng": float(c["lng"]),
                         "crowdLevel": c["crowd_level"],
                         "avgServiceMins": float(c["avg_service_mins"]),
+                        "active": bool(c.get("active", True)),
                         "departments": dept_by_centre.get(cid, []),
                         "counters": sorted(
                             counter_by_centre.get(cid, []), key=lambda x: x["id"]
@@ -159,6 +160,8 @@ class QueueRepository:
                     "confidence": r.get("confidence"),
                     "isWalkIn": bool(r.get("is_walk_in", False)),
                     "userUid": r.get("user_uid"),
+                    "servedAt": r.get("served_at"),
+                    "rating": r.get("rating"),
                 }
                 for r in rows
             ]
@@ -218,9 +221,15 @@ class QueueRepository:
         assigned = ai["recommendedCounter"]
 
         all_tokens = self.get_tokens()
-        centre_count = sum(1 for tk in all_tokens if tk["centreId"] == centre_id)
-        next_seq = 20 + centre_count + random.randint(1, 3)
-        token_number = f"{dept['prefix']}-{next_seq:03d}"
+        prefix = dept["prefix"].upper()
+        max_seq = 0
+        for tk in all_tokens:
+            if tk["centreId"] == centre_id and tk["tokenNumber"].upper().startswith(f"{prefix}-"):
+                m = re.search(r"-(\d+)$", tk["tokenNumber"])
+                if m:
+                    max_seq = max(max_seq, int(m.group(1)))
+        next_seq = max(1, max_seq + 1)
+        token_number = f"{prefix}-{next_seq:03d}"
 
         now_ms = int(time.time() * 1000)
         booked_at = self._now_time_str()
@@ -357,6 +366,16 @@ class QueueRepository:
         new_current = next_token["tokenNumber"] if next_token else counter["currentToken"]
         new_queue_count = max(0, int(counter["queueCount"]) - 1)
         next_status = "no-show" if outcome == "no-show" else "serving"
+        served_at_ms = int(time.time() * 1000) if next_status == "serving" else None
+
+        # Recompute ML wait estimates with updated queue depth
+        updated_centre = dict(centre)
+        updated_centre["counters"] = [
+            {**cnt, "queueCount": new_queue_count} if cnt["id"] == counter_id else cnt
+            for cnt in centre["counters"]
+        ]
+        recalc = ml_engine.predict_wait_and_counter(updated_centre, priority="standard")
+        avg_per_person = max(2.0, float(recalc.get("midWait", 5)) / max(1, int(recalc.get("peopleAhead", 1))))
 
         if self.mode == "supabase" and self.client:
             self.client.table("counters").update(
@@ -393,8 +412,8 @@ class QueueRepository:
                 self.client.table("queue_tokens").update(
                     {
                         "people_ahead": new_ahead,
-                        "est_min_wait": max(1, int(round(new_ahead * 4))),
-                        "est_max_wait": max(3, int(round(new_ahead * 5.2))),
+                        "est_min_wait": max(1, int(round(new_ahead * avg_per_person * 0.85))),
+                        "est_max_wait": max(3, int(round(new_ahead * avg_per_person * 1.18))),
                     }
                 ).eq("id", tk["id"]).execute()
         else:
@@ -408,14 +427,18 @@ class QueueRepository:
                 for tk in self.tokens:
                     if tk["id"] == next_token["id"]:
                         tk["status"] = next_status
+                        if served_at_ms:
+                            tk["servedAt"] = served_at_ms
                     elif tk["status"] == "waiting" and tk["centreId"] == centre_id:
                         new_ahead = max(0, int(tk.get("peopleAhead") or 3) - 1)
                         tk["peopleAhead"] = new_ahead
-                        tk["estMinWait"] = max(1, int(round(new_ahead * 4)))
-                        tk["estMaxWait"] = max(3, int(round(new_ahead * 5.2)))
+                        tk["estMinWait"] = max(1, int(round(new_ahead * avg_per_person * 0.85)))
+                        tk["estMaxWait"] = max(3, int(round(new_ahead * avg_per_person * 1.18)))
 
         if next_token:
             next_token["status"] = next_status
+            if served_at_ms:
+                next_token["servedAt"] = served_at_ms
 
         return {
             "nextToken": next_token,
@@ -459,6 +482,199 @@ class QueueRepository:
         for tk in self.get_tokens():
             if tk["tokenNumber"].upper() == code:
                 return tk
+        return None
+
+    def rate_token(self, token_id: str, rating: int) -> Optional[dict[str, Any]]:
+        if self.mode == "supabase" and self.client:
+            try:
+                self.client.table("queue_tokens").update({"rating": rating}).eq("id", token_id).execute()
+            except Exception:
+                pass
+        for tk in self.tokens:
+            if tk["id"] == token_id:
+                tk["rating"] = rating
+                return {"token": tk}
+        return {"token": {"id": token_id, "rating": rating}}
+
+    def create_centre(
+        self,
+        name: str,
+        category: str,
+        address: str,
+        avg_service_mins: float = 5,
+        department_name: str = "General Service",
+        prefix: str = "QL",
+    ) -> dict[str, Any]:
+        cid = f"{category}-{int(time.time() * 1000) % 100000}"
+        clean_prefix = (prefix or category[:3]).upper()[:4]
+        dept_id = f"{cid}-dept-1"
+        cnt_id = f"{clean_prefix}-C1"
+        new_centre = {
+            "id": cid,
+            "name": name.strip(),
+            "category": category,
+            "address": address.strip(),
+            "distanceKm": 1.5,
+            "lat": 18.524,
+            "lng": 73.852,
+            "crowdLevel": "Low",
+            "avgServiceMins": float(avg_service_mins),
+            "active": True,
+            "departments": [
+                {"id": dept_id, "name": department_name.strip(), "prefix": clean_prefix, "avgMins": float(avg_service_mins)}
+            ],
+            "counters": [
+                {"id": cnt_id, "name": "Counter 1 (Main)", "status": "open", "currentToken": f"{clean_prefix}-001", "queueCount": 0, "avgMins": float(avg_service_mins)}
+            ],
+        }
+        if self.mode == "supabase" and self.client:
+            self.client.table("service_centres").insert(
+                {
+                    "id": cid,
+                    "name": new_centre["name"],
+                    "category": category,
+                    "address": new_centre["address"],
+                    "distance_km": 1.5,
+                    "lat": 18.524,
+                    "lng": 73.852,
+                    "crowd_level": "Low",
+                    "avg_service_mins": float(avg_service_mins),
+                }
+            ).execute()
+            self.client.table("departments").insert(
+                {"id": dept_id, "centre_id": cid, "name": department_name.strip(), "prefix": clean_prefix, "avg_mins": float(avg_service_mins)}
+            ).execute()
+            self.client.table("counters").insert(
+                {"id": cnt_id, "centre_id": cid, "name": "Counter 1 (Main)", "status": "open", "current_token": f"{clean_prefix}-001", "queue_count": 0, "avg_mins": float(avg_service_mins)}
+            ).execute()
+        else:
+            self.centres.insert(0, new_centre)
+        return {"centre": new_centre, "centres": self.get_centres()}
+
+    def update_centre(self, centre_id: str, updates: dict[str, Any]) -> Optional[dict[str, Any]]:
+        if self.mode == "supabase" and self.client:
+            db_updates = {}
+            if "name" in updates:
+                db_updates["name"] = updates["name"]
+            if "category" in updates:
+                db_updates["category"] = updates["category"]
+            if "address" in updates:
+                db_updates["address"] = updates["address"]
+            if "crowdLevel" in updates:
+                db_updates["crowd_level"] = updates["crowdLevel"]
+            if "avgServiceMins" in updates:
+                db_updates["avg_service_mins"] = float(updates["avgServiceMins"])
+            if db_updates:
+                self.client.table("service_centres").update(db_updates).eq("id", centre_id).execute()
+        found = False
+        for c in self.centres:
+            if c["id"] == centre_id:
+                c.update(updates)
+                found = True
+        if not found and self.mode != "supabase":
+            return None
+        return {"centres": self.get_centres()}
+
+    def delete_centre(self, centre_id: str) -> Optional[dict[str, Any]]:
+        if self.mode == "supabase" and self.client:
+            self.client.table("service_centres").delete().eq("id", centre_id).execute()
+            return {"centres": self.get_centres()}
+        before = len(self.centres)
+        self.centres = [c for c in self.centres if c["id"] != centre_id]
+        if len(self.centres) == before:
+            return None
+        return {"centres": self.get_centres()}
+
+    def add_department(self, centre_id: str, name: str, prefix: str, avg_mins: float) -> Optional[dict[str, Any]]:
+        dept_id = f"dept-{int(time.time() * 1000)}"
+        clean_prefix = (prefix or name[:3]).upper()[:4]
+        new_dept = {"id": dept_id, "name": name.strip(), "prefix": clean_prefix, "avgMins": float(avg_mins)}
+        if self.mode == "supabase" and self.client:
+            self.client.table("departments").insert(
+                {"id": dept_id, "centre_id": centre_id, "name": new_dept["name"], "prefix": clean_prefix, "avg_mins": float(avg_mins)}
+            ).execute()
+            return {"department": new_dept, "centres": self.get_centres()}
+        for c in self.centres:
+            if c["id"] == centre_id:
+                c["departments"].append(new_dept)
+                return {"department": new_dept, "centres": self.get_centres()}
+        return None
+
+    def update_department(self, centre_id: str, dept_id: str, updates: dict[str, Any]) -> Optional[dict[str, Any]]:
+        if self.mode == "supabase" and self.client:
+            db_updates = {}
+            if "name" in updates:
+                db_updates["name"] = updates["name"]
+            if "avgMins" in updates:
+                db_updates["avg_mins"] = float(updates["avgMins"])
+            if db_updates:
+                self.client.table("departments").update(db_updates).eq("id", dept_id).eq("centre_id", centre_id).execute()
+            return {"centres": self.get_centres()}
+        for c in self.centres:
+            if c["id"] == centre_id:
+                for d in c["departments"]:
+                    if d["id"] == dept_id:
+                        d.update(updates)
+                        return {"centres": self.get_centres()}
+        return None
+
+    def delete_department(self, centre_id: str, dept_id: str) -> Optional[dict[str, Any]]:
+        centre = self.get_centre(centre_id)
+        if not centre or len(centre["departments"]) <= 1:
+            return None
+        if self.mode == "supabase" and self.client:
+            self.client.table("departments").delete().eq("id", dept_id).eq("centre_id", centre_id).execute()
+            return {"centres": self.get_centres()}
+        for c in self.centres:
+            if c["id"] == centre_id:
+                c["departments"] = [d for d in c["departments"] if d["id"] != dept_id]
+                return {"centres": self.get_centres()}
+        return None
+
+    def add_counter(self, centre_id: str, name: str) -> Optional[dict[str, Any]]:
+        centre = self.get_centre(centre_id)
+        if not centre:
+            return None
+        prefix = centre["departments"][0]["prefix"] if centre["departments"] else "QL"
+        cnt_id = f"C{len(centre['counters']) + 1}-{int(time.time() * 1000) % 1000}"
+        new_cnt = {
+            "id": cnt_id,
+            "name": name.strip(),
+            "status": "open",
+            "currentToken": f"{prefix}-001",
+            "queueCount": 0,
+            "avgMins": float(centre["avgServiceMins"]),
+        }
+        if self.mode == "supabase" and self.client:
+            self.client.table("counters").insert(
+                {
+                    "id": cnt_id,
+                    "centre_id": centre_id,
+                    "name": new_cnt["name"],
+                    "status": "open",
+                    "current_token": new_cnt["currentToken"],
+                    "queue_count": 0,
+                    "avg_mins": new_cnt["avgMins"],
+                }
+            ).execute()
+            return {"counter": new_cnt, "centres": self.get_centres()}
+        for c in self.centres:
+            if c["id"] == centre_id:
+                c["counters"].append(new_cnt)
+                return {"counter": new_cnt, "centres": self.get_centres()}
+        return None
+
+    def delete_counter(self, centre_id: str, counter_id: str) -> Optional[dict[str, Any]]:
+        centre = self.get_centre(centre_id)
+        if not centre or len(centre["counters"]) <= 1:
+            return None
+        if self.mode == "supabase" and self.client:
+            self.client.table("counters").delete().eq("id", counter_id).eq("centre_id", centre_id).execute()
+            return {"centres": self.get_centres()}
+        for c in self.centres:
+            if c["id"] == centre_id:
+                c["counters"] = [cnt for cnt in c["counters"] if cnt["id"] != counter_id]
+                return {"centres": self.get_centres()}
         return None
 
 

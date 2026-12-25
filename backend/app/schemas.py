@@ -33,6 +33,7 @@ class ServiceCentreSchema(BaseModel):
     lng: float
     crowdLevel: str
     avgServiceMins: float
+    active: bool = True
     departments: list[DepartmentSchema] = Field(default_factory=list)
     counters: list[CounterSchema] = Field(default_factory=list)
 
@@ -55,6 +56,8 @@ class QueueTokenSchema(BaseModel):
     confidence: Optional[int] = None
     isWalkIn: bool = False
     userUid: Optional[str] = None
+    servedAt: Optional[int] = None
+    rating: Optional[int] = None
 
 
 class SmsLogSchema(BaseModel):
@@ -93,6 +96,43 @@ class AdvanceCounterRequest(BaseModel):
     outcome: Literal["completed", "no-show"] = "completed"
 
 
+class CreateCentreRequest(BaseModel):
+    name: str
+    category: str
+    address: str
+    avgServiceMins: float = 5
+    departmentName: str = "General Service"
+    prefix: str = "QL"
+
+
+class UpdateCentreRequest(BaseModel):
+    name: Optional[str] = None
+    category: Optional[str] = None
+    address: Optional[str] = None
+    crowdLevel: Optional[str] = None
+    avgServiceMins: Optional[float] = None
+    active: Optional[bool] = None
+
+
+class CreateDepartmentRequest(BaseModel):
+    name: str
+    prefix: str
+    avgMins: float = 5
+
+
+class UpdateDepartmentRequest(BaseModel):
+    name: Optional[str] = None
+    avgMins: Optional[float] = None
+
+
+class CreateCounterRequest(BaseModel):
+    name: str
+
+
+class RateTokenRequest(BaseModel):
+    rating: int = Field(ge=1, le=5)
+
+
 class PeakHourPoint(BaseModel):
     hour: str
     hospital: int
@@ -106,8 +146,8 @@ class AnalyticsResponse(BaseModel):
     avgErrorMins: str
     noShowsPrevented: int
     avgWaitSavedMins: int
-    peakHourForecast: list[PeakHourPoint]
-    modelInfo: str
+    peakHourForecast: list[PeakHourPoint] = Field(default_factory=list)
+    modelInfo: str = ""
 
 
 class BootstrapResponse(BaseModel):

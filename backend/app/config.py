@@ -15,24 +15,17 @@ class Settings:
         os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
     )
 
-    # Auth mode: Supabase Auth (primary). Demo fallback only when ALLOW_DEMO_AUTH=true.
-    ALLOW_DEMO_AUTH: bool = os.getenv("ALLOW_DEMO_AUTH", "true").lower() in ("1", "true", "yes")
+    # Auth mode: Supabase Auth (primary). Demo fallback is OFF by default in production.
+    ALLOW_DEMO_AUTH: bool = os.getenv("ALLOW_DEMO_AUTH", "false").lower() in ("1", "true", "yes")
 
-    # Supabase (supports new sb_secret_/sb_publishable_ keys and legacy service_role/anon keys)
+    # Supabase backend secret key (sb_secret_... or legacy service_role key ONLY — never anon/publishable)
     SUPABASE_URL: str = os.getenv("SUPABASE_URL", "").strip()
     SUPABASE_SECRET_KEY: str = os.getenv("SUPABASE_SECRET_KEY", "").strip()
     SUPABASE_SERVICE_ROLE_KEY: str = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-    SUPABASE_PUBLISHABLE_KEY: str = os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip()
-    SUPABASE_ANON_KEY: str = os.getenv("SUPABASE_ANON_KEY", "").strip()
 
     @property
     def supabase_key(self) -> str:
-        return (
-            self.SUPABASE_SECRET_KEY
-            or self.SUPABASE_SERVICE_ROLE_KEY
-            or self.SUPABASE_PUBLISHABLE_KEY
-            or self.SUPABASE_ANON_KEY
-        )
+        return self.SUPABASE_SECRET_KEY or self.SUPABASE_SERVICE_ROLE_KEY
 
     @property
     def supabase_jwks_url(self) -> str:

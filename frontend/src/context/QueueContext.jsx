@@ -270,6 +270,9 @@ export function QueueProvider({ children }) {
             if (payload.dbMode) setDbMode(payload.dbMode);
             if (payload.authMode) setAuthMode(payload.authMode);
             break;
+          case 'centres_updated':
+            if (payload.centres) setCentres(payload.centres);
+            break;
           case 'token_booked':
             if (payload.centres) setCentres(payload.centres);
             if (payload.token) {
@@ -362,9 +365,16 @@ export function QueueProvider({ children }) {
       const ai = predictWaitAndCounter(centre, priority);
       const assignedCounter = ai.recommendedCounter;
 
-      const nextSeq =
-        20 + tokens.filter((tk) => tk.centreId === centreId).length + Math.floor(Math.random() * 5);
-      const tokenNumber = `${dept.prefix}-${String(nextSeq).padStart(3, '0')}`;
+      const prefix = dept.prefix.toUpperCase();
+      let maxSeq = 0;
+      for (const tk of tokens) {
+        if (tk.centreId === centreId && tk.tokenNumber.toUpperCase().startsWith(`${prefix}-`)) {
+          const m = tk.tokenNumber.match(/-(\d+)$/);
+          if (m) maxSeq = Math.max(maxSeq, Number(m[1]));
+        }
+      }
+      const nextSeq = Math.max(1, maxSeq + 1);
+      const tokenNumber = `${prefix}-${String(nextSeq).padStart(3, '0')}`;
 
       const newToken = {
         id: `t-${Date.now()}`,
@@ -641,8 +651,19 @@ export function QueueProvider({ children }) {
   );
 
   const addCounterToCentre = useCallback(
-    (centreId, counterName) => {
+    async (centreId, counterName) => {
       if (!counterName.trim()) return;
+      if (backendOnlineRef.current) {
+        try {
+          const res = await api.addCounter(centreId, counterName.trim());
+          if (res.centres) setCentres(res.centres);
+          pushToast('Counter Added', `${counterName.trim()} is now open.`, 'success');
+          return;
+        } catch (err) {
+          pushToast('Counter Error', err.message, 'warning');
+          return;
+        }
+      }
       setCentres((prev) =>
         prev.map((c) => {
           if (c.id !== centreId) return c;
@@ -664,7 +685,25 @@ export function QueueProvider({ children }) {
   );
 
   const addServiceCentre = useCallback(
-    ({ name, category, address, avgServiceMins = 5, departmentName, prefix }) => {
+    async ({ name, category, address, avgServiceMins = 5, departmentName, prefix }) => {
+      if (backendOnlineRef.current) {
+        try {
+          const res = await api.createCentre({
+            name: name.trim(),
+            category,
+            address: address.trim(),
+            avgServiceMins: Number(avgServiceMins) || 5,
+            departmentName: (departmentName || 'General Service').trim(),
+            prefix: (prefix || category.slice(0, 3)).toUpperCase(),
+          });
+          if (res.centres) setCentres(res.centres);
+          pushToast('Service Centre Onboarded', `${name.trim()} is now live.`, 'success');
+          return res.centre;
+        } catch (err) {
+          pushToast('Create Centre Failed', err.message, 'warning');
+          return null;
+        }
+      }
       const id = `${category}-${Date.now().toString().slice(-4)}`;
       const cleanPrefix = (prefix || category.slice(0, 3)).toUpperCase();
       const newCentre = {
@@ -673,8 +712,8 @@ export function QueueProvider({ children }) {
         category,
         address: address.trim(),
         distanceKm: 1.5,
-        lat: 18.524 + (Math.random() - 0.5) * 0.02,
-        lng: 73.852 + (Math.random() - 0.5) * 0.02,
+        lat: 18.524,
+        lng: 73.852,
         crowdLevel: 'Low',
         avgServiceMins: Number(avgServiceMins) || 5,
         active: true,
@@ -757,7 +796,18 @@ export function QueueProvider({ children }) {
   );
 
   const updateServiceCentre = useCallback(
-    (centreId, updates) => {
+    async (centreId, updates) => {
+      if (backendOnlineRef.current) {
+        try {
+          const res = await api.updateCentre(centreId, updates);
+          if (res.centres) setCentres(res.centres);
+          pushToast('Platform Updated', 'Service centre details saved.', 'success');
+          return;
+        } catch (err) {
+          pushToast('Update Failed', err.message, 'warning');
+          return;
+        }
+      }
       setCentres((prev) =>
         prev.map((c) => (c.id === centreId ? { ...c, ...updates } : c))
       );
@@ -767,7 +817,19 @@ export function QueueProvider({ children }) {
   );
 
   const deleteServiceCentre = useCallback(
-    (centreId) => {
+    async (centreId) => {
+      if (backendOnlineRef.current) {
+        try {
+          const res = await api.deleteCentre(centreId);
+          if (res.centres) setCentres(res.centres);
+          setCentreAdmins((prev) => prev.filter((a) => a.centreId !== centreId));
+          pushToast('Platform Deleted', 'Service centre removed.', 'warning');
+          return;
+        } catch (err) {
+          pushToast('Delete Failed', err.message, 'warning');
+          return;
+        }
+      }
       setCentres((prev) => prev.filter((c) => c.id !== centreId));
       setCentreAdmins((prev) => prev.filter((a) => a.centreId !== centreId));
       pushToast('Platform Deleted', 'Service centre removed.', 'warning');
@@ -776,9 +838,24 @@ export function QueueProvider({ children }) {
   );
 
   const addDepartmentToCentre = useCallback(
-    (centreId, { name, prefix, avgMins }) => {
+    async (centreId, { name, prefix, avgMins }) => {
       if (!name?.trim()) return;
       const cleanPrefix = (prefix || name.slice(0, 3)).toUpperCase();
+      if (backendOnlineRef.current) {
+        try {
+          const res = await api.addDepartment(centreId, {
+            name: name.trim(),
+            prefix: cleanPrefix,
+            avgMins: Number(avgMins) || 5,
+          });
+          if (res.centres) setCentres(res.centres);
+          pushToast('Service Added', `${name.trim()} is now available to citizens.`, 'success');
+          return;
+        } catch (err) {
+          pushToast('Add Service Failed', err.message, 'warning');
+          return;
+        }
+      }
       setCentres((prev) =>
         prev.map((c) => {
           if (c.id !== centreId) return c;
@@ -797,7 +874,18 @@ export function QueueProvider({ children }) {
   );
 
   const updateDepartmentInCentre = useCallback(
-    (centreId, deptId, updates) => {
+    async (centreId, deptId, updates) => {
+      if (backendOnlineRef.current) {
+        try {
+          const res = await api.updateDepartment(centreId, deptId, updates);
+          if (res.centres) setCentres(res.centres);
+          pushToast('Service Updated', 'Service details saved.', 'success');
+          return;
+        } catch (err) {
+          pushToast('Update Failed', err.message, 'warning');
+          return;
+        }
+      }
       setCentres((prev) =>
         prev.map((c) => {
           if (c.id !== centreId) return c;
@@ -815,7 +903,18 @@ export function QueueProvider({ children }) {
   );
 
   const deleteDepartmentFromCentre = useCallback(
-    (centreId, deptId) => {
+    async (centreId, deptId) => {
+      if (backendOnlineRef.current) {
+        try {
+          const res = await api.deleteDepartment(centreId, deptId);
+          if (res.centres) setCentres(res.centres);
+          pushToast('Service Removed', 'Service removed from this centre.', 'warning');
+          return;
+        } catch (err) {
+          pushToast('Delete Failed', err.message, 'warning');
+          return;
+        }
+      }
       setCentres((prev) =>
         prev.map((c) => {
           if (c.id !== centreId) return c;
@@ -832,7 +931,18 @@ export function QueueProvider({ children }) {
   );
 
   const deleteCounterFromCentre = useCallback(
-    (centreId, counterId) => {
+    async (centreId, counterId) => {
+      if (backendOnlineRef.current) {
+        try {
+          const res = await api.deleteCounter(centreId, counterId);
+          if (res.centres) setCentres(res.centres);
+          pushToast('Counter Removed', 'Counter deleted from centre.', 'warning');
+          return;
+        } catch (err) {
+          pushToast('Delete Failed', err.message, 'warning');
+          return;
+        }
+      }
       setCentres((prev) =>
         prev.map((c) => {
           if (c.id !== centreId) return c;

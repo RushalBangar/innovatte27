@@ -1,15 +1,22 @@
 import { getCurrentAccessToken } from './supabase';
 
+const rawApiBase = (import.meta.env.VITE_API_BASE_URL || '').trim();
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'
+  rawApiBase || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '')
 ).replace(/\/$/, '');
 
+const rawWsBase = (import.meta.env.VITE_WS_BASE_URL || '').trim();
 export const WS_BASE_URL = (
-  import.meta.env.VITE_WS_BASE_URL ||
-  API_BASE_URL.replace(/^http/, 'ws')
+  rawWsBase || (API_BASE_URL ? API_BASE_URL.replace(/^http/, 'ws') : '')
 ).replace(/\/$/, '');
+
+export const isApiConfigured = Boolean(API_BASE_URL);
 
 async function request(path, options = {}) {
+  if (!API_BASE_URL) {
+    throw new Error('Backend API URL is not configured.');
+  }
+
   const accessToken = await getCurrentAccessToken();
   const headers = {
     'Content-Type': 'application/json',
@@ -47,6 +54,52 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  createCentre: (payload) =>
+    request('/api/centres', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateCentre: (centreId, payload) =>
+    request(`/api/centres/${encodeURIComponent(centreId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteCentre: (centreId) =>
+    request(`/api/centres/${encodeURIComponent(centreId)}`, {
+      method: 'DELETE',
+    }),
+  addDepartment: (centreId, payload) =>
+    request(`/api/centres/${encodeURIComponent(centreId)}/departments`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateDepartment: (centreId, deptId, payload) =>
+    request(
+      `/api/centres/${encodeURIComponent(centreId)}/departments/${encodeURIComponent(deptId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    ),
+  deleteDepartment: (centreId, deptId) =>
+    request(
+      `/api/centres/${encodeURIComponent(centreId)}/departments/${encodeURIComponent(deptId)}`,
+      {
+        method: 'DELETE',
+      }
+    ),
+  addCounter: (centreId, name) =>
+    request(`/api/centres/${encodeURIComponent(centreId)}/counters`, {
+      method: 'POST',
+      body: JSON.stringify({ name }),
+    }),
+  deleteCounter: (centreId, counterId) =>
+    request(
+      `/api/centres/${encodeURIComponent(centreId)}/counters/${encodeURIComponent(counterId)}`,
+      {
+        method: 'DELETE',
+      }
+    ),
   bookToken: (payload) =>
     request('/api/tokens', {
       method: 'POST',
@@ -55,6 +108,11 @@ export const api = {
   cancelToken: (tokenId) =>
     request(`/api/tokens/${encodeURIComponent(tokenId)}/cancel`, {
       method: 'POST',
+    }),
+  rateToken: (tokenId, rating) =>
+    request(`/api/tokens/${encodeURIComponent(tokenId)}/rate`, {
+      method: 'POST',
+      body: JSON.stringify({ rating }),
     }),
   verifyToken: (tokenNumber) =>
     request(`/api/tokens/verify/${encodeURIComponent(tokenNumber)}`),
@@ -81,6 +139,11 @@ export const api = {
 };
 
 export function connectQueueSocket({ onEvent, onStatus }) {
+  if (!WS_BASE_URL) {
+    onStatus?.('offline');
+    return () => {};
+  }
+
   let ws = null;
   let closed = false;
   let reconnectTimer = null;
@@ -92,7 +155,7 @@ export function connectQueueSocket({ onEvent, onStatus }) {
       ws = new WebSocket(`${WS_BASE_URL}/ws/queue`);
     } catch {
       onStatus?.('offline');
-      reconnectTimer = setTimeout(connect, 4000);
+      reconnectTimer = setTimeout(connect, 5000);
       return;
     }
 
@@ -119,7 +182,7 @@ export function connectQueueSocket({ onEvent, onStatus }) {
       if (pingTimer) clearInterval(pingTimer);
       onStatus?.('offline');
       if (!closed) {
-        reconnectTimer = setTimeout(connect, 3500);
+        reconnectTimer = setTimeout(connect, 5000);
       }
     };
 

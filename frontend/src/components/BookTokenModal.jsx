@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, Clock, ShieldAlert, CheckCircle2, UserCheck } from 'lucide-react';
 import { predictWaitAndCounter } from '../data/mockData';
@@ -8,7 +8,15 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
   const { t, user, bookToken } = useQueue();
   const [departmentId, setDepartmentId] = useState(centre?.departments[0]?.id || '');
   const [priority, setPriority] = useState('standard');
-  const [visitorName, setVisitorName] = useState(user.name);
+  const [visitorName, setVisitorName] = useState(user.name === 'Guest Citizen' ? '' : user.name);
+
+  useEffect(() => {
+    if (centre) {
+      setDepartmentId(centre.departments[0]?.id || '');
+      setPriority('standard');
+      setVisitorName(user.name && user.name !== 'Guest Citizen' ? user.name : '');
+    }
+  }, [centre?.id, user.name]);
 
   if (!centre) return null;
 

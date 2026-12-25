@@ -16,4 +16,4 @@ services:
       - key: SUPABASE_SECRET_KEY
         sync: false
       - key: ALLOW_DEMO_AUTH
-        value: "true"
+        value: "false"

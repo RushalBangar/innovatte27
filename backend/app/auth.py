@@ -9,7 +9,7 @@ from .db import repo
 logger = logging.getLogger("queueless.auth")
 
 _auth_initialized = False
-_auth_mode = "demo"
+_auth_mode = "supabase"
 _jwks_client = None
 
 
@@ -19,8 +19,12 @@ def init_auth() -> str:
         return _auth_mode
 
     if not settings.has_supabase:
-        logger.info("Supabase Auth env vars not configured; running in demo auth mode.")
-        _auth_mode = "demo"
+        if settings.ALLOW_DEMO_AUTH:
+            logger.warning("Supabase Auth not configured; ALLOW_DEMO_AUTH=true enables local dev mode.")
+            _auth_mode = "demo"
+        else:
+            logger.info("Supabase Auth not configured; protected endpoints will require auth.")
+            _auth_mode = "supabase"
         _auth_initialized = True
         return _auth_mode
 
@@ -54,7 +58,7 @@ def _user_from_supabase_user(sb_user) -> dict:
         "name": user_meta.get("full_name") or user_meta.get("name") or email.split("@")[0] or "Citizen",
         "provider": "Supabase Auth",
         "role": role,
-        "assignedCentreId": app_meta.get("assigned_centre_id") or "hosp-1",
+        "assignedCentreId": app_meta.get("assigned_centre_id") or None,
     }
 
 
@@ -78,7 +82,7 @@ def _verify_supabase_token(token: str) -> Optional[dict]:
                 token,
                 signing_key.key,
                 algorithms=["ES256", "RS256"],
-                options={"verify_aud": False},
+                audience="authenticated",
             )
             app_meta = payload.get("app_metadata") or {}
             user_meta = payload.get("user_metadata") or {}
@@ -89,7 +93,7 @@ def _verify_supabase_token(token: str) -> Optional[dict]:
                 "name": user_meta.get("full_name") or user_meta.get("name") or email.split("@")[0] or "Citizen",
                 "provider": "Supabase Auth",
                 "role": app_meta.get("role") or "citizen",
-                "assignedCentreId": app_meta.get("assigned_centre_id") or "hosp-1",
+                "assignedCentreId": app_meta.get("assigned_centre_id") or None,
             }
         except Exception as exc:
             logger.warning("Supabase JWKS verification failed: %s", exc)
@@ -97,12 +101,40 @@ def _verify_supabase_token(token: str) -> Optional[dict]:
     return None
 
 
+def verify_guest_or_user(
+    authorization: Optional[str] = Header(default=None),
+) -> dict:
+    """
+    Allows frictionless guest citizen access (for emergency & walk-in token booking).
+    If a Bearer JWT is provided, it MUST be valid.
+    """
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+        if _auth_mode == "supabase" and token:
+            verified = _verify_supabase_token(token)
+            if verified:
+                return verified
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or expired Supabase access token",
+            )
+
+    return {
+        "uid": None,
+        "email": None,
+        "name": "Guest Citizen",
+        "provider": "Guest",
+        "role": "citizen",
+        "assignedCentreId": None,
+    }
+
+
 def verify_optional_user(
     authorization: Optional[str] = Header(default=None),
 ) -> dict:
     """
-    Verifies a Supabase Bearer JWT when present.
-    Falls back to demo user ONLY when ALLOW_DEMO_AUTH=true and Supabase Auth isn't configured.
+    Requires a verified Supabase Bearer JWT for protected operations.
+    Falls back to a low-privilege demo citizen ONLY when ALLOW_DEMO_AUTH=true and Supabase isn't configured.
     """
     if authorization and authorization.startswith("Bearer "):
         token = authorization.split(" ", 1)[1].strip()
@@ -118,11 +150,11 @@ def verify_optional_user(
     if settings.ALLOW_DEMO_AUTH and _auth_mode == "demo":
         return {
             "uid": "demo-citizen",
-            "email": "aarav.sharma@queueless.in",
-            "name": "Aarav Sharma",
-            "provider": "Demo Mode (Supabase Ready)",
-            "role": "super_admin",
-            "assignedCentreId": "hosp-1",
+            "email": "citizen@queueless.in",
+            "name": "Local Citizen",
+            "provider": "Local Dev",
+            "role": "citizen",
+            "assignedCentreId": None,
         }
 
     raise HTTPException(
@@ -135,8 +167,6 @@ def require_roles(*allowed_roles: str):
     """FastAPI dependency enforcing app_metadata.role checks on protected routes."""
 
     def _checker(user: dict = Depends(verify_optional_user)) -> dict:
-        if _auth_mode == "demo" and settings.ALLOW_DEMO_AUTH:
-            return user
         if user.get("role") not in allowed_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -145,3 +175,16 @@ def require_roles(*allowed_roles: str):
         return user
 
     return _checker
+
+
+def assert_centre_scope(user: dict, centre_id: str) -> None:
+    """Ensures Centre Admins (role='admin') can ONLY manage their assigned centre."""
+    if user.get("role") == "super_admin":
+        return
+    assigned = user.get("assignedCentreId")
+    if user.get("role") == "admin" and assigned and assigned == centre_id:
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Forbidden: you can only manage your assigned service centre",
+    )

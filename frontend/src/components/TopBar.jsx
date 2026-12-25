@@ -1,19 +1,44 @@
 import React from 'react';
 import { Sparkles, Globe, UserCircle2, ShieldCheck, Radio } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
+import { isSupabaseConfigured } from '../lib/supabase';
 
 export default function TopBar({ onOpenAuth, installPrompt, onInstall, onGoHome }) {
-  const { t, lang, setLang, role, setRole, user, connectionStatus, dbMode } = useQueue();
+  const {
+    t,
+    lang,
+    setLang,
+    role,
+    setRole,
+    user,
+    isAuthenticated,
+    connectionStatus,
+    dbMode,
+  } = useQueue();
 
   const isLive = connectionStatus === 'live';
+  const authRole = user?.authRole || 'citizen';
 
-  const roles = [
-    { id: 'citizen', label: 'Citizen' },
-    { id: 'admin', label: 'Centre Admin' },
-    { id: 'super_admin', label: 'Super Admin' },
-    { id: 'analytics', label: 'AI' },
-    { id: 'kiosk', label: 'Kiosk' },
-  ];
+  // In production (Supabase configured), only show operator tabs matching the user's verified role
+  const roles = isSupabaseConfigured
+    ? [
+        { id: 'citizen', label: 'Citizen' },
+        ...(isAuthenticated && (authRole === 'admin' || authRole === 'super_admin')
+          ? [{ id: 'admin', label: 'Centre Admin' }]
+          : []),
+        ...(isAuthenticated && authRole === 'super_admin'
+          ? [{ id: 'super_admin', label: 'Super Admin' }]
+          : []),
+        { id: 'analytics', label: 'AI' },
+        { id: 'kiosk', label: 'Kiosk' },
+      ]
+    : [
+        { id: 'citizen', label: 'Citizen' },
+        { id: 'admin', label: 'Centre Admin' },
+        { id: 'super_admin', label: 'Super Admin' },
+        { id: 'analytics', label: 'AI' },
+        { id: 'kiosk', label: 'Kiosk' },
+      ];
 
   return (
     <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
@@ -36,19 +61,19 @@ export default function TopBar({ onOpenAuth, installPrompt, onInstall, onGoHome 
                 className={`hidden xs:inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${
                   isLive
                     ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30'
-                    : 'bg-amber-500/15 text-amber-700 border-amber-500/30'
+                    : 'bg-slate-200/70 text-slate-600 border-slate-300'
                 }`}
-                title={isLive ? `WebSocket Live · DB: ${dbMode}` : 'Offline / Demo fallback'}
+                title={isLive ? `Live Sync · DB: ${dbMode}` : 'Offline resilient mode'}
               >
                 <Radio className={`w-2.5 h-2.5 ${isLive ? 'animate-pulse' : ''}`} />
-                {isLive ? 'LIVE' : 'DEMO'}
+                {isLive ? 'LIVE' : 'OFFLINE'}
               </span>
             </div>
             <p className="text-[11px] text-slate-500 truncate">{t.tagline}</p>
           </div>
         </button>
 
-        {/* Desktop Demo Role Switcher */}
+        {/* Desktop Navigation */}
         <div className="hidden md:flex items-center gap-1 glass-pill rounded-xl p-1">
           {roles.map((r) => (
             <button
@@ -88,15 +113,19 @@ export default function TopBar({ onOpenAuth, installPrompt, onInstall, onGoHome 
             <span className="uppercase">{lang}</span>
           </button>
 
-          {/* Firebase / Demo Profile */}
+          {/* Operator / Profile */}
           <button
             onClick={onOpenAuth}
             className="glass-pill rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-500/40 transition"
-            title={user.email}
+            title={isAuthenticated ? user.email : 'Operator Sign-In'}
           >
             <UserCircle2 className="w-4 h-4 text-indigo-600" />
-            <span className="hidden sm:inline max-w-[90px] truncate">{user.name.split(' ')[0]}</span>
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 hidden sm:inline" />
+            <span className="hidden sm:inline max-w-[90px] truncate">
+              {isAuthenticated ? user.name.split(' ')[0] : 'Sign In'}
+            </span>
+            {isAuthenticated && (
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 hidden sm:inline" />
+            )}
           </button>
         </div>
       </div>
