@@ -92,14 +92,7 @@ function AppShell() {
             <DiscoverView onSelectCentre={(c) => setBookingCentre(c)} />
           )}
           {activeTab === 'token' && (
-            <ProtectedRoute
-              title="Sign in to view your token"
-              description="Your digital queue pass, live alerts, and booking history are protected by Supabase Auth."
-              onOpenAuth={() => setAuthOpen(true)}
-              onFallback={() => setActiveTab('discover')}
-            >
-              <MyTokenView onGoDiscover={() => setActiveTab('discover')} />
-            </ProtectedRoute>
+            <MyTokenView onGoDiscover={() => setActiveTab('discover')} />
           )}
           <Suspense fallback={<ViewFallback />}>
             {activeTab === 'admin' && (

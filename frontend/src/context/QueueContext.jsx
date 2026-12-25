@@ -346,8 +346,13 @@ export function QueueProvider({ children }) {
           refreshAnalytics();
           return newToken;
         } catch (err) {
-          pushToast('Booking Error', err.message, 'warning');
-          return null;
+          // If backend rejects unauthenticated citizen in emergency/guest mode, fall back to instant local token
+          if (!String(err.message || '').toLowerCase().includes('401') &&
+              !String(err.message || '').toLowerCase().includes('auth') &&
+              !String(err.message || '').toLowerCase().includes('token')) {
+            pushToast('Booking Error', err.message, 'warning');
+            return null;
+          }
         }
       }
 
