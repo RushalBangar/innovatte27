@@ -9,6 +9,8 @@ dist-ssr/
 .env
 .env.*
 !.env.example
+firebase-service-account.json
+*-firebase-adminsdk-*.json
 
 # Python (for Step 2+)
 __pycache__/

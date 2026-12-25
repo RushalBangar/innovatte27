@@ -34,6 +34,7 @@ export default function AdminView() {
     updateDepartmentInCentre,
     deleteDepartmentFromCentre,
     updateServiceCentre,
+    verifyTokenRemote,
     pushToast,
   } = useQueue();
 
@@ -65,13 +66,13 @@ export default function AdminView() {
   );
   const ai = predictWaitAndCounter(centre);
 
-  const handleVerifyQR = (e) => {
+  const handleVerifyQR = async (e) => {
     e.preventDefault();
     const code = verifyInput.trim().toUpperCase();
     if (!code) return;
-    const found = tokens.find(
-      (tk) => tk.tokenNumber.toUpperCase() === code && tk.centreId === centre.id
-    );
+    const remoteFound = await verifyTokenRemote(code);
+    const found =
+      remoteFound && remoteFound.centreId === centre.id ? remoteFound : null;
     if (found) {
       pushToast(
         `Verified: ${found.tokenNumber}`,

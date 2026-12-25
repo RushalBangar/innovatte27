@@ -14,13 +14,14 @@ import { PEAK_HOUR_FORECAST, AI_METRICS } from '../data/mockData';
 import { useQueue } from '../context/QueueContext';
 
 export default function AnalyticsView() {
-  const { centres } = useQueue();
+  const { centres, analytics } = useQueue();
+  const forecast = analytics?.peakHourForecast || PEAK_HOUR_FORECAST;
 
   const kpis = [
-    { label: 'ML Model Accuracy', value: AI_METRICS.modelAccuracy, icon: BrainCircuit, color: 'text-sky-600' },
-    { label: 'Mean Error (MAE)', value: AI_METRICS.avgErrorMins, icon: Clock, color: 'text-emerald-600' },
-    { label: 'No-Shows Flagged', value: AI_METRICS.noShowsPrevented, icon: ShieldCheck, color: 'text-indigo-600' },
-    { label: 'Avg Time Saved', value: `${AI_METRICS.avgWaitSavedMins}m`, icon: TrendingUp, color: 'text-teal-600' },
+    { label: 'ML Model Accuracy', value: analytics?.modelAccuracy || AI_METRICS.modelAccuracy, icon: BrainCircuit, color: 'text-sky-600' },
+    { label: 'Mean Error (MAE)', value: analytics?.avgErrorMins || AI_METRICS.avgErrorMins, icon: Clock, color: 'text-emerald-600' },
+    { label: 'No-Shows Flagged', value: analytics?.noShowsPrevented ?? AI_METRICS.noShowsPrevented, icon: ShieldCheck, color: 'text-indigo-600' },
+    { label: 'Avg Time Saved', value: `${analytics?.avgWaitSavedMins ?? AI_METRICS.avgWaitSavedMins}m`, icon: TrendingUp, color: 'text-teal-600' },
   ];
 
   return (
@@ -72,7 +73,7 @@ export default function AnalyticsView() {
 
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={PEAK_HOUR_FORECAST} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <AreaChart data={forecast} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="hospGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.35} />
