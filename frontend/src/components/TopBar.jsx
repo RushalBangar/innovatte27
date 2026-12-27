@@ -1,7 +1,6 @@
 import React from 'react';
 import { Sparkles, Globe, UserCircle2, ShieldCheck, Radio } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
-import { isSupabaseConfigured } from '../lib/supabase';
 
 export default function TopBar({ onOpenAuth, installPrompt, onInstall, onGoHome }) {
   const {
@@ -17,28 +16,15 @@ export default function TopBar({ onOpenAuth, installPrompt, onInstall, onGoHome 
   } = useQueue();
 
   const isLive = connectionStatus === 'live';
-  const authRole = user?.authRole || 'citizen';
 
-  // In production (Supabase configured), only show operator tabs matching the user's verified role
-  const roles = isSupabaseConfigured
-    ? [
-        { id: 'citizen', label: 'Citizen' },
-        ...(isAuthenticated && (authRole === 'admin' || authRole === 'super_admin')
-          ? [{ id: 'admin', label: 'Centre Admin' }]
-          : []),
-        ...(isAuthenticated && authRole === 'super_admin'
-          ? [{ id: 'super_admin', label: 'Super Admin' }]
-          : []),
-        { id: 'analytics', label: 'AI' },
-        { id: 'kiosk', label: 'Kiosk' },
-      ]
-    : [
-        { id: 'citizen', label: 'Citizen' },
-        { id: 'admin', label: 'Centre Admin' },
-        { id: 'super_admin', label: 'Super Admin' },
-        { id: 'analytics', label: 'AI' },
-        { id: 'kiosk', label: 'Kiosk' },
-      ];
+  // Always show full navigation on PC navbar; ProtectedRoute enforces auth/role checks on click
+  const roles = [
+    { id: 'citizen', label: 'Citizen' },
+    { id: 'admin', label: 'Centre Admin' },
+    { id: 'super_admin', label: 'Super Admin' },
+    { id: 'analytics', label: 'AI' },
+    { id: 'kiosk', label: 'Kiosk' },
+  ];
 
   return (
     <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
