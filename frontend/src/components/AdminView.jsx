@@ -430,30 +430,64 @@ export default function AdminView() {
         ))}
       </div>
 
-      {/* Walk-In vs Online Slot Quota (Configurable per Centre) */}
-      <div className="glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-extrabold text-slate-900">
-            Walk-In Quota: <span className="text-teal-700">{walkInQuota}% Walk-In</span> /{' '}
-            <span className="text-sky-700">{100 - walkInQuota}% Online</span>
-          </p>
-          <p className="text-[11px] text-slate-500">
-            Prevents remote bookings from taking all early slots at district hospitals.
-          </p>
+      {/* Walk-In vs Online Slot Quota & Crowd Emergency Mode */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-extrabold text-slate-900">
+              Walk-In Quota: <span className="text-teal-700">{walkInQuota}% Walk-In</span> /{' '}
+              <span className="text-sky-700">{100 - walkInQuota}% Online</span>
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Prevents remote bookings from taking all early slots.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <input
+              type="range"
+              min="20"
+              max="90"
+              step="5"
+              value={walkInQuota}
+              onChange={(e) =>
+                updateServiceCentre(centre.id, { walkInQuotaPct: Number(e.target.value) })
+              }
+              className="w-28 accent-teal-600"
+            />
+            <span className="text-xs font-bold text-slate-700 w-9 text-right">{walkInQuota}%</span>
+          </div>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
-          <input
-            type="range"
-            min="20"
-            max="90"
-            step="5"
-            value={walkInQuota}
-            onChange={(e) =>
-              updateServiceCentre(centre.id, { walkInQuotaPct: Number(e.target.value) })
+
+        <div
+          className={`glass rounded-2xl p-4 flex items-center justify-between gap-3 ${
+            centre.crowdEmergency ? 'border-rose-500/45 bg-rose-500/10' : ''
+          }`}
+        >
+          <div>
+            <p className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+              <AlertTriangle
+                className={`w-4 h-4 ${centre.crowdEmergency ? 'text-rose-600' : 'text-amber-600'}`}
+              />
+              Crowd Emergency Mode
+            </p>
+            <p className="text-[11px] text-slate-500">
+              {centre.crowdEmergency
+                ? 'Safety alert active — citizens warned to use alternate centres.'
+                : 'Trigger safety alert if lobby hits unsafe crowding or disruption.'}
+            </p>
+          </div>
+          <button
+            onClick={() =>
+              updateServiceCentre(centre.id, { crowdEmergency: !centre.crowdEmergency })
             }
-            className="w-36 accent-teal-600"
-          />
-          <span className="text-xs font-bold text-slate-700 w-10 text-right">{walkInQuota}%</span>
+            className={`px-3 py-2 rounded-xl text-xs font-bold shrink-0 transition ${
+              centre.crowdEmergency
+                ? 'bg-rose-600 text-white hover:bg-rose-500'
+                : 'bg-amber-500/15 border border-amber-500/35 text-amber-900 hover:bg-amber-500/25'
+            }`}
+          >
+            {centre.crowdEmergency ? 'End Alert' : 'Activate'}
+          </button>
         </div>
       </div>
 

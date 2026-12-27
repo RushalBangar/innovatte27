@@ -9,13 +9,63 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
-import { BrainCircuit, TrendingUp, Clock, ShieldCheck, Sparkles } from 'lucide-react';
+import { BrainCircuit, TrendingUp, Clock, ShieldCheck, Sparkles, AlertTriangle } from 'lucide-react';
 import { PEAK_HOUR_FORECAST, AI_METRICS } from '../data/mockData';
 import { useQueue } from '../context/QueueContext';
 
 export default function AnalyticsView() {
-  const { centres, analytics } = useQueue();
+  const { centres, tokens, analytics } = useQueue();
   const forecast = analytics?.peakHourForecast || PEAK_HOUR_FORECAST;
+
+  // Rule-based live disruption & anomaly detection
+  const anomalies = [];
+  for (const c of centres) {
+    const openCnt = c.counters.filter((cnt) => cnt.status === 'open').length;
+    const totalQ = c.counters.reduce((s, cnt) => s + cnt.queueCount, 0);
+    const avgQ = c.counters.length ? totalQ / c.counters.length : 0;
+
+    if (c.crowdEmergency) {
+      anomalies.push({
+        id: `${c.id}-emerg`,
+        centre: c.name,
+        type: 'Crowd Emergency Active',
+        severity: 'high',
+        detail: 'Operator triggered safety alert; citizens are being directed to alternate branches.',
+      });
+    }
+    if (openCnt <= 1 && totalQ >= 6) {
+      anomalies.push({
+        id: `${c.id}-bottleneck`,
+        centre: c.name,
+        type: 'Bottleneck Detected',
+        severity: 'medium',
+        detail: `${totalQ} waiting with only ${openCnt} open counter. Consider opening a paused counter.`,
+      });
+    }
+    const overloaded = c.counters.find(
+      (cnt) => cnt.status === 'open' && cnt.queueCount >= Math.max(7, avgQ * 1.6)
+    );
+    if (overloaded) {
+      anomalies.push({
+        id: `${c.id}-surge-${overloaded.id}`,
+        centre: c.name,
+        type: 'Counter Load Surge',
+        severity: 'medium',
+        detail: `${overloaded.name} has ${overloaded.queueCount} waiting (above branch average of ${avgQ.toFixed(1)}).`,
+      });
+    }
+    const cTokens = tokens.filter((tk) => tk.centreId === c.id);
+    const missed = cTokens.filter((tk) => tk.status === 'no-show' || tk.status === 'missed').length;
+    if (cTokens.length >= 3 && missed / cTokens.length >= 0.25) {
+      anomalies.push({
+        id: `${c.id}-noshow`,
+        centre: c.name,
+        type: 'Elevated Missed-Turn Rate',
+        severity: 'medium',
+        detail: `${missed}/${cTokens.length} tokens missed their call. Verify SMS/check-in reminders.`,
+      });
+    }
+  }
 
   const kpis = [
     { label: 'Conformal 80% Coverage', value: analytics?.modelAccuracy || '80.0%', icon: BrainCircuit, color: 'text-sky-600' },
@@ -130,6 +180,43 @@ export default function AnalyticsView() {
             </AreaChart>
           </ResponsiveContainer>
         </div>
+      </div>
+
+      {/* Anomaly & Service Disruption Detection */}
+      <div className="glass rounded-3xl p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+            Anomaly Detection — Service Disruptions ({anomalies.length})
+          </h3>
+          <span className="text-[10px] font-semibold text-slate-500">
+            Rule-based live checks
+          </span>
+        </div>
+        {anomalies.length === 0 ? (
+          <p className="text-xs text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-3">
+            No bottlenecks or disruptions detected right now.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {anomalies.map((a) => (
+              <div
+                key={a.id}
+                className={`rounded-2xl border p-3 ${
+                  a.severity === 'high'
+                    ? 'bg-rose-500/10 border-rose-500/30 text-rose-900'
+                    : 'bg-amber-500/10 border-amber-500/30 text-amber-900'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold">{a.type}</span>
+                  <span className="text-[10px] font-bold uppercase opacity-80">{a.centre}</span>
+                </div>
+                <p className="text-[11px] mt-0.5 opacity-90">{a.detail}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Counter Efficiency Summary */}

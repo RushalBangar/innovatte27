@@ -13,6 +13,8 @@ import {
   Map as MapIcon,
   Sparkles,
   ArrowRight,
+  AlertTriangle,
+  Scale,
 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 import { predictWaitAndCounter } from '../data/mockData';
@@ -55,7 +57,7 @@ export default function DiscoverView({ onSelectCentre }) {
   const { centres, t } = useQueue();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
-  const [viewMode, setViewMode] = useState('list'); // 'list' | 'map'
+  const [viewMode, setViewMode] = useState('list'); // 'list' | 'map' | 'compare'
 
   const categories = [
     { id: 'all', label: t.all },
@@ -79,8 +81,36 @@ export default function DiscoverView({ onSelectCentre }) {
     });
   }, [centres, category, search]);
 
+  const emergencyCentres = useMemo(
+    () => centres.filter((c) => c.crowdEmergency && c.active !== false),
+    [centres]
+  );
+
+  const rankedByLoad = useMemo(() => {
+    return [...filtered]
+      .map((c) => {
+        const ai = predictWaitAndCounter(c);
+        const totalQueue = c.counters.reduce((s, cnt) => s + cnt.queueCount, 0);
+        const openCounters = c.counters.filter((cnt) => cnt.status === 'open').length;
+        const score = ai.midWait + c.distanceKm * 4 + (c.crowdEmergency ? 50 : 0);
+        return { centre: c, ai, totalQueue, openCounters, score };
+      })
+      .sort((a, b) => a.score - b.score);
+  }, [filtered]);
+
   return (
     <div className="space-y-4">
+      {/* Crowd Emergency Mode Safety Banner */}
+      {emergencyCentres.length > 0 && (
+        <div className="rounded-2xl bg-rose-500/12 border border-rose-500/35 px-4 py-3 flex items-start gap-2.5 text-xs text-rose-900">
+          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <div>
+            <strong>Crowd Safety Alert:</strong>{' '}
+            {emergencyCentres.map((c) => c.name).join(', ')} has paused normal lobby flow due
+            to high crowding or a disruption. Please consider an alternate centre below.
+          </div>
+        </div>
+      )}
       {/* Hero Glass Banner */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
@@ -123,6 +153,17 @@ export default function DiscoverView({ onSelectCentre }) {
               <MapIcon className="w-3.5 h-3.5" />
               Map
             </button>
+            <button
+              onClick={() => setViewMode('compare')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
+                viewMode === 'compare'
+                  ? 'bg-sky-500/15 text-sky-700 border border-sky-500/35'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Scale className="w-3.5 h-3.5" />
+              Compare
+            </button>
           </div>
         </div>
 
@@ -156,7 +197,7 @@ export default function DiscoverView({ onSelectCentre }) {
         </div>
       </motion.div>
 
-      {/* Map or List View */}
+      {/* Map, Compare (Nearby Load Finder), or List View */}
       {viewMode === 'map' ? (
         <Suspense
           fallback={
@@ -167,6 +208,62 @@ export default function DiscoverView({ onSelectCentre }) {
         >
           <CentreMap centres={filtered} onBook={onSelectCentre} />
         </Suspense>
+      ) : viewMode === 'compare' ? (
+        <div className="glass rounded-3xl p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <Scale className="w-4 h-4 text-sky-600" />
+              Nearby Load Finder — Ranked by Wait + Distance
+            </h2>
+            <span className="text-[11px] text-slate-500">{rankedByLoad.length} centres</span>
+          </div>
+          <div className="space-y-2">
+            {rankedByLoad.map(({ centre, ai, totalQueue, openCounters }, idx) => (
+              <div
+                key={centre.id}
+                className={`rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                  idx === 0 && !centre.crowdEmergency
+                    ? 'bg-emerald-50/80 border-emerald-300/70'
+                    : 'bg-white/75 border-slate-200/80'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-extrabold text-slate-500">#{idx + 1}</span>
+                    <span className="text-sm font-bold text-slate-900 truncate">
+                      {centre.name}
+                    </span>
+                    {idx === 0 && !centre.crowdEmergency && (
+                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">
+                        Best Option
+                      </span>
+                    )}
+                    {centre.crowdEmergency && (
+                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700">
+                        Crowd Alert
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {centre.distanceKm} km · {totalQueue} waiting · {openCounters}/
+                    {centre.counters.length} counters open
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="text-xs font-extrabold text-sky-700">
+                    {ai.minWait}–{ai.maxWait}m
+                  </span>
+                  <button
+                    onClick={() => onSelectCentre(centre)}
+                    className="px-3.5 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-500 transition"
+                  >
+                    Book
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {filtered.map((centre, idx) => {

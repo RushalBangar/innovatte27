@@ -1,5 +1,6 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
+import { Mic } from 'lucide-react';
 import { QueueProvider, useQueue } from './context/QueueContext';
 import AmbientBackground from './components/AmbientBackground';
 import TopBar from './components/TopBar';
@@ -10,6 +11,7 @@ import MyTokenView from './components/MyTokenView';
 import BookTokenModal from './components/BookTokenModal';
 import AuthModal from './components/AuthModal';
 import ProtectedRoute from './components/ProtectedRoute';
+import VoiceAssistantModal from './components/VoiceAssistantModal';
 import ToastStack from './components/ToastStack';
 
 const AdminView = lazy(() => import('./components/AdminView'));
@@ -30,6 +32,7 @@ function AppShell() {
   const [activeTab, setActiveTab] = useState('landing');
   const [bookingCentre, setBookingCentre] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
 
   useEffect(() => {
@@ -130,6 +133,25 @@ function AppShell() {
       </main>
 
       <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
+
+      {/* Floating Voice Assistant Button (Marathi / Hindi / English) */}
+      <button
+        onClick={() => setVoiceOpen(true)}
+        className="fixed right-4 bottom-24 md:bottom-6 z-40 w-12 h-12 rounded-full bg-gradient-to-br from-sky-500 via-indigo-500 to-teal-500 text-white shadow-lg shadow-sky-500/30 flex items-center justify-center hover:brightness-110 active:scale-95 transition"
+        title="Voice Assistant (Marathi / Hindi / English)"
+        aria-label="Open Voice Assistant"
+      >
+        <Mic className="w-5 h-5" />
+      </button>
+
+      <VoiceAssistantModal
+        open={voiceOpen}
+        onClose={() => setVoiceOpen(false)}
+        onNavigate={(tab) => {
+          setRole(tab === 'analytics' ? 'analytics' : 'citizen');
+          setActiveTab(tab);
+        }}
+      />
 
       <BookTokenModal
         centre={bookingCentre}
