@@ -28,6 +28,9 @@ export default function AdminView() {
     user,
     advanceCounter,
     toggleCounterStatus,
+    checkInToken,
+    approvePriority,
+    requeueMissedToken,
     addCounterToCentre,
     deleteCounterFromCentre,
     addDepartmentToCentre,
@@ -64,6 +67,10 @@ export default function AdminView() {
   const centreTokens = tokens.filter(
     (tk) => tk.centreId === centre.id && tk.status === 'waiting'
   );
+  const missedTokens = tokens.filter(
+    (tk) => tk.centreId === centre.id && (tk.status === 'no-show' || tk.status === 'missed')
+  );
+  const walkInQuota = centre.walkInQuotaPct ?? 70;
   const ai = predictWaitAndCounter(centre);
 
   const handleVerifyQR = async (e) => {
@@ -423,6 +430,33 @@ export default function AdminView() {
         ))}
       </div>
 
+      {/* Walk-In vs Online Slot Quota (Configurable per Centre) */}
+      <div className="glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-extrabold text-slate-900">
+            Walk-In Quota: <span className="text-teal-700">{walkInQuota}% Walk-In</span> /{' '}
+            <span className="text-sky-700">{100 - walkInQuota}% Online</span>
+          </p>
+          <p className="text-[11px] text-slate-500">
+            Prevents remote bookings from taking all early slots at district hospitals.
+          </p>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <input
+            type="range"
+            min="20"
+            max="90"
+            step="5"
+            value={walkInQuota}
+            onChange={(e) =>
+              updateServiceCentre(centre.id, { walkInQuotaPct: Number(e.target.value) })
+            }
+            className="w-36 accent-teal-600"
+          />
+          <span className="text-xs font-bold text-slate-700 w-10 text-right">{walkInQuota}%</span>
+        </div>
+      </div>
+
       {/* Live Queue List */}
       <div className="glass rounded-3xl p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3">
@@ -430,7 +464,9 @@ export default function AdminView() {
             <Users className="w-4 h-4 text-sky-600" />
             Waiting Queue ({centreTokens.length})
           </h3>
-          <span className="text-[11px] text-slate-500">Sorted by arrival &amp; priority</span>
+          <span className="text-[11px] text-slate-500">
+            Staff scans patient token to check in &amp; approve priority
+          </span>
         </div>
 
         {centreTokens.length === 0 ? (
@@ -438,23 +474,39 @@ export default function AdminView() {
             No waiting tokens in this centre right now.
           </p>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {centreTokens.map((tk) => (
               <div
                 key={tk.id}
-                className="rounded-2xl bg-white/65 border border-slate-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2"
+                className="rounded-2xl bg-white/70 border border-slate-200/80 px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-extrabold text-sm text-sky-600">
                       {tk.tokenNumber}
                     </span>
                     <span className="text-xs font-bold text-slate-900 truncate">
                       {tk.visitorName}
                     </span>
+                    <span
+                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                        tk.checkedIn
+                          ? 'bg-emerald-500/12 text-emerald-700 border-emerald-500/25'
+                          : 'bg-amber-500/12 text-amber-800 border-amber-500/25'
+                      }`}
+                    >
+                      {tk.checkedIn ? 'Checked In' : 'Not Checked In'}
+                    </span>
                     {tk.priority !== 'standard' && (
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 border border-indigo-500/30">
-                        {tk.priority}
+                      <span
+                        className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                          tk.priorityStatus === 'approved'
+                            ? 'bg-indigo-500/15 text-indigo-700 border-indigo-500/30'
+                            : 'bg-amber-500/15 text-amber-800 border-amber-500/30'
+                        }`}
+                      >
+                        {tk.priority}{' '}
+                        {tk.priorityStatus === 'approved' ? '(Verified)' : '(Pending)'}
                       </span>
                     )}
                   </div>
@@ -463,23 +515,68 @@ export default function AdminView() {
                   </p>
                 </div>
 
-                <div className="text-right shrink-0">
-                  <span
-                    className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                      tk.noShowRisk > 0.18
-                        ? 'bg-amber-500/15 text-amber-700 border border-amber-500/30'
-                        : 'bg-slate-100 text-slate-600'
-                    }`}
-                  >
-                    {tk.noShowRisk > 0.18 && <AlertTriangle className="w-3 h-3" />}
-                    {Math.round(tk.noShowRisk * 100)}% no-show risk
-                  </span>
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {!tk.checkedIn && (
+                    <button
+                      onClick={() => checkInToken(tk.id)}
+                      className="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-500 transition"
+                    >
+                      Check In
+                    </button>
+                  )}
+                  {tk.priority !== 'standard' && tk.priorityStatus === 'pending' && (
+                    <>
+                      <button
+                        onClick={() => approvePriority(tk.id, true)}
+                        className="px-2.5 py-1.5 rounded-xl bg-indigo-600 text-white text-[11px] font-bold hover:bg-indigo-500 transition"
+                      >
+                        Approve Priority
+                      </button>
+                      <button
+                        onClick={() => approvePriority(tk.id, false)}
+                        className="px-2 py-1.5 rounded-xl glass-pill text-[11px] font-semibold text-slate-600 hover:bg-white"
+                      >
+                        Standard
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {/* Missed / No-Show Re-Queue Panel */}
+      {missedTokens.length > 0 && (
+        <div className="glass rounded-3xl p-4 sm:p-5 border-amber-500/25">
+          <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2 mb-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+            Missed Turns ({missedTokens.length}) — Re-Queue Without Stalling Counter
+          </h3>
+          <div className="space-y-2">
+            {missedTokens.map((tk) => (
+              <div
+                key={tk.id}
+                className="rounded-2xl bg-amber-50/70 border border-amber-200/80 px-3.5 py-2.5 flex items-center justify-between gap-2"
+              >
+                <div>
+                  <span className="font-extrabold text-xs text-slate-900 mr-2">
+                    {tk.tokenNumber}
+                  </span>
+                  <span className="text-xs text-slate-700">{tk.visitorName}</span>
+                </div>
+                <button
+                  onClick={() => requeueMissedToken(tk.id)}
+                  className="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-[11px] font-bold hover:bg-amber-500 transition"
+                >
+                  Re-Queue (+3 spots)
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

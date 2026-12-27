@@ -18,14 +18,21 @@ export default function AnalyticsView() {
   const forecast = analytics?.peakHourForecast || PEAK_HOUR_FORECAST;
 
   const kpis = [
-    { label: 'ML Model Accuracy', value: analytics?.modelAccuracy || AI_METRICS.modelAccuracy, icon: BrainCircuit, color: 'text-sky-600' },
-    { label: 'Mean Error (MAE)', value: analytics?.avgErrorMins || AI_METRICS.avgErrorMins, icon: Clock, color: 'text-emerald-600' },
-    { label: 'No-Shows Flagged', value: analytics?.noShowsPrevented ?? AI_METRICS.noShowsPrevented, icon: ShieldCheck, color: 'text-indigo-600' },
-    { label: 'Avg Time Saved', value: `${analytics?.avgWaitSavedMins ?? AI_METRICS.avgWaitSavedMins}m`, icon: TrendingUp, color: 'text-teal-600' },
+    { label: 'Conformal 80% Coverage', value: analytics?.modelAccuracy || '80.0%', icon: BrainCircuit, color: 'text-sky-600' },
+    { label: 'Synthetic Demo MAE', value: analytics?.avgErrorMins || AI_METRICS.avgErrorMins, icon: Clock, color: 'text-emerald-600' },
+    { label: 'High Risk Flagged', value: analytics?.noShowsPrevented ?? AI_METRICS.noShowsPrevented, icon: ShieldCheck, color: 'text-indigo-600' },
+    { label: 'Formula Baseline Demo', value: 'Pending Pilot', icon: TrendingUp, color: 'text-amber-600' },
   ];
 
   return (
     <div className="space-y-4">
+      {/* Honest Synthetic Data Notice */}
+      <div className="glass rounded-2xl p-3.5 border-amber-500/30 bg-amber-500/10 text-xs text-amber-900 leading-relaxed">
+        <strong>Synthetic Data Notice:</strong> Charts and error metrics below are a{' '}
+        <strong>method demonstration on synthetic data</strong>, not real-world clinical accuracy.
+        Comparing ML vs. the simple formula (<code>people × avg_time ÷ counters</code>) only counts
+        after a real clinic pilot.
+      </div>
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {kpis.map((item, idx) => {

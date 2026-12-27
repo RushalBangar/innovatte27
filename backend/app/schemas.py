@@ -2,8 +2,8 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 
-Priority = Literal["standard", "elderly", "pwd", "emergency"]
-TokenStatus = Literal["waiting", "serving", "completed", "cancelled", "no-show"]
+Priority = Literal["standard", "elderly", "pwd"]
+TokenStatus = Literal["waiting", "serving", "completed", "cancelled", "no-show", "missed"]
 CounterStatus = Literal["open", "paused"]
 
 
@@ -34,6 +34,7 @@ class ServiceCentreSchema(BaseModel):
     crowdLevel: str
     avgServiceMins: float
     active: bool = True
+    walkInQuotaPct: int = 70
     departments: list[DepartmentSchema] = Field(default_factory=list)
     counters: list[CounterSchema] = Field(default_factory=list)
 
@@ -47,17 +48,21 @@ class QueueTokenSchema(BaseModel):
     counterId: str
     visitorName: str
     priority: Priority = "standard"
+    priorityStatus: Literal["none", "pending", "approved"] = "none"
+    checkedIn: bool = False
+    checkInBeforeAhead: int = 10
     status: TokenStatus = "waiting"
     noShowRisk: float = 0.1
     bookedAt: str
     peopleAhead: Optional[int] = None
     estMinWait: Optional[int] = None
     estMaxWait: Optional[int] = None
-    confidence: Optional[int] = None
+    intervalCoveragePct: Optional[int] = None
     isWalkIn: bool = False
     userUid: Optional[str] = None
     servedAt: Optional[int] = None
     rating: Optional[int] = None
+    missedCount: int = 0
 
 
 class SmsLogSchema(BaseModel):
@@ -111,6 +116,7 @@ class UpdateCentreRequest(BaseModel):
     address: Optional[str] = None
     crowdLevel: Optional[str] = None
     avgServiceMins: Optional[float] = None
+    walkInQuotaPct: Optional[int] = Field(default=None, ge=0, le=100)
     active: Optional[bool] = None
 
 

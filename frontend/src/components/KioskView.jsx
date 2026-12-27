@@ -116,16 +116,20 @@ export default function KioskView() {
               />
             </div>
 
+            <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 px-3 py-2 text-[11px] text-rose-800">
+              <strong>Medical emergency?</strong> Direct patient straight to Casualty / ER or call{' '}
+              <strong>108 / 112</strong>.
+            </div>
+
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
                 Category
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {[
                   { id: 'standard', label: 'Standard' },
                   { id: 'elderly', label: 'Elderly (60+)' },
                   { id: 'pwd', label: 'PwD Priority' },
-                  { id: 'emergency', label: 'Urgent Triage' },
                 ].map((p) => (
                   <button
                     key={p.id}

@@ -376,6 +376,21 @@ export function QueueProvider({ children }) {
       const nextSeq = Math.max(1, maxSeq + 1);
       const tokenNumber = `${prefix}-${String(nextSeq).padStart(3, '0')}`;
 
+      // Allow up to 3 active named patients per device/phone (e.g., parent booking for family)
+      if (!isWalkIn) {
+        const activeMine = tokens.filter(
+          (tk) => !tk.isWalkIn && (tk.status === 'waiting' || tk.status === 'serving') && tk.centreId === centreId && tk.bookedByLocal
+        );
+        if (activeMine.length >= 3) {
+          pushToast(
+            'Limit Reached (3 Active Tokens)',
+            'You can hold up to 3 named patient tokens per centre on one device.',
+            'warning'
+          );
+          return null;
+        }
+      }
+
       const newToken = {
         id: `t-${Date.now()}`,
         tokenNumber,
@@ -385,15 +400,20 @@ export function QueueProvider({ children }) {
         counterId: assignedCounter.id,
         visitorName: visitorName || user.name,
         priority,
+        priorityStatus: priority !== 'standard' ? 'pending' : 'none',
+        checkedIn: Boolean(isWalkIn),
+        checkInBeforeAhead: 10,
         status: 'waiting',
         noShowRisk: priority === 'standard' ? 0.12 : 0.04,
         bookedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         peopleAhead: ai.peopleAhead,
         estMinWait: ai.minWait,
         estMaxWait: ai.maxWait,
-        confidence: ai.confidence,
+        intervalCoveragePct: 80,
         isWalkIn,
+        bookedByLocal: !isWalkIn,
         rating: null,
+        missedCount: 0,
       };
 
       setTokens((prev) => [...prev, newToken]);
@@ -420,7 +440,7 @@ export function QueueProvider({ children }) {
           id: `sms-${Date.now()}`,
           time: newToken.bookedAt,
           to: newToken.visitorName,
-          message: `QueueLess: Token ${tokenNumber} booked at ${centre.name} (${assignedCounter.id}). AI Est: ${ai.minWait}-${ai.maxWait} mins.`,
+          message: `[TEST SMS] QueueLess: Token ${tokenNumber} reserved at ${centre.name} (${assignedCounter.id}). ${isWalkIn ? 'Checked in.' : 'Check in on-site before fewer than 10 ahead.'}`,
         },
         ...prev,
       ]);
@@ -593,6 +613,83 @@ export function QueueProvider({ children }) {
       pushToast('Service Completed', 'Thank you for using QueueLess!', 'success');
     },
     [activeUserTokenId, pushToast]
+  );
+
+  const checkInToken = useCallback(
+    (tokenId) => {
+      setTokens((prev) =>
+        prev.map((tk) => (tk.id === tokenId ? { ...tk, checkedIn: true } : tk))
+      );
+      pushToast('Checked In On-Site', 'Token is now active in the live queue.', 'success');
+    },
+    [pushToast]
+  );
+
+  const approvePriority = useCallback(
+    (tokenId, approved) => {
+      setTokens((prev) =>
+        prev.map((tk) =>
+          tk.id === tokenId
+            ? {
+                ...tk,
+                priorityStatus: approved ? 'approved' : 'none',
+                priority: approved ? tk.priority : 'standard',
+              }
+            : tk
+        )
+      );
+      pushToast(
+        approved ? 'Priority Approved' : 'Priority Declined',
+        approved
+          ? 'Staff verified eligibility; token moved to priority lane.'
+          : 'Token remains in the standard queue.',
+        approved ? 'success' : 'info'
+      );
+    },
+    [pushToast]
+  );
+
+  const requeueMissedToken = useCallback(
+    (tokenId) => {
+      setTokens((prev) => {
+        const target = prev.find((tk) => tk.id === tokenId);
+        if (!target) return prev;
+        const others = prev.filter((tk) => tk.id !== tokenId);
+        const sameCentreWaiting = others.filter(
+          (tk) => tk.centreId === target.centreId && tk.status === 'waiting'
+        );
+        const insertAfterCount = Math.min(3, sameCentreWaiting.length);
+        const updated = {
+          ...target,
+          status: 'waiting',
+          checkedIn: true,
+          peopleAhead: insertAfterCount,
+          missedCount: (target.missedCount || 0) + 1,
+        };
+        // Insert 2–3 places later without stalling the counter
+        let seen = 0;
+        let inserted = false;
+        const result = [];
+        for (const tk of others) {
+          result.push(tk);
+          if (tk.centreId === target.centreId && tk.status === 'waiting') {
+            seen += 1;
+            if (!inserted && seen >= insertAfterCount) {
+              result.push(updated);
+              inserted = true;
+            }
+          }
+        }
+        if (!inserted) result.push(updated);
+        return result;
+      });
+      pushToast(
+        'Missed Turn Re-Queued',
+        'Patient placed 3 spots later so the counter stays moving.',
+        'info'
+      );
+    },
+    [pushToast]
   );
 
   const rateToken = useCallback(
@@ -988,6 +1085,9 @@ export function QueueProvider({ children }) {
         authMode,
         bookToken,
         cancelToken,
+        checkInToken,
+        approvePriority,
+        requeueMissedToken,
         advanceCounter,
         completeActiveUserToken,
         rateToken,

@@ -44,26 +44,26 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
   const aiFeatures = [
     {
       icon: Clock,
-      title: 'AI Wait-Time Prediction',
-      desc: 'Predicts realistic wait ranges with confidence scores using queue depth, active counters, and time-of-day patterns.',
+      title: 'Conformal Wait-Time Ranges',
+      desc: 'Uses split conformal prediction to show wait ranges alongside empirical coverage. Current numbers run on synthetic demo data pending a real clinic pilot.',
       color: 'text-sky-600',
     },
     {
       icon: BrainCircuit,
-      title: 'Peak-Hour Forecasting',
-      desc: 'Identifies high-crowd hours across hospitals, banks, and ration centres so citizens can plan visits.',
+      title: 'Hybrid Walk-In & Online Quota',
+      desc: 'District hospitals serve mostly walk-ins. Each centre configures its own walk-in vs. online share so remote bookings never take all early slots.',
       color: 'text-indigo-600',
     },
     {
       icon: ShieldCheck,
-      title: 'Priority & Triage Support',
-      desc: 'Dedicated priority handling for elderly citizens, persons with disabilities, and verified medical triage.',
+      title: 'On-Site Check-In & Staff Priority',
+      desc: 'Remote tokens require on-site check-in by staff before a queue-position deadline. Elderly & PwD priority stays pending until staff approve it.',
       color: 'text-emerald-600',
     },
     {
       icon: MonitorSmartphone,
-      title: 'Walk-In Kiosk & No-Show AI',
-      desc: 'Reception kiosk mode for citizens without smartphones, plus ML no-show risk scoring for admins.',
+      title: 'Non-Stalling Missed Turns',
+      desc: 'Counters never freeze waiting for absent visitors. Missed patients are re-queued 3 spots later while the next checked-in person is called immediately.',
       color: 'text-teal-600',
     },
   ];
@@ -100,7 +100,11 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
               {t.heroSub}
             </p>
 
-            <div className="mt-6 flex flex-col sm:flex-row gap-3">
+            <div className="mt-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 px-3.5 py-2 text-xs text-rose-800">
+              <strong>Medical emergency?</strong> Do not book a token — go straight to{' '}
+              <strong>Casualty / ER</strong> or call <strong>108 / 112</strong>.
+            </div>
+            <div className="mt-4 flex flex-col sm:flex-row gap-3">
               <button
                 onClick={onEnterApp}
                 className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500 text-white font-extrabold text-sm shadow-lg shadow-sky-500/25 hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2"
@@ -125,9 +129,9 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
                   Live Smart Token
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  92% AI Confidence
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  Synthetic Demo Preview
                 </span>
               </div>
 

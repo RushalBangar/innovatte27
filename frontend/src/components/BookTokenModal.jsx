@@ -26,7 +26,6 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
     { id: 'standard', label: t.standard },
     { id: 'elderly', label: t.elderly },
     { id: 'pwd', label: t.pwd },
-    { id: 'emergency', label: t.emergency },
   ];
 
   const handleConfirm = async (e) => {
@@ -117,12 +116,21 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
               </div>
             </div>
 
+            {/* Casualty / Emergency Safety Notice */}
+            <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 px-3 py-2 text-[11px] text-rose-800 flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+              <span>
+                <strong>Medical emergency?</strong> Do not book a token. Go straight to{' '}
+                <strong>Casualty / ER</strong> or call <strong>108 / 112</strong>.
+              </span>
+            </div>
+
             {/* Priority */}
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
                 {t.priorityCategory}
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {priorities.map((p) => (
                   <button
                     key={p.id}
@@ -139,10 +147,10 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
                   </button>
                 ))}
               </div>
-              {priority === 'emergency' && (
-                <p className="mt-2 text-[11px] text-amber-800 flex items-center gap-1.5 bg-amber-500/15 border border-amber-500/30 rounded-xl px-3 py-2">
+              {priority !== 'standard' && (
+                <p className="mt-2 text-[11px] text-amber-800 flex items-center gap-1.5 bg-amber-500/12 border border-amber-500/30 rounded-xl px-3 py-2">
                   <ShieldAlert className="w-4 h-4 shrink-0 text-amber-600" />
-                  Urgent cases are verified at reception triage upon arrival.
+                  Priority requests are marked <strong>Pending</strong> until reception staff approve them on-site.
                 </p>
               )}
             </div>

@@ -162,16 +162,19 @@ export default function MyTokenView({ onGoDiscover }) {
               <div className="w-5 h-5 rounded-full bg-[#eef6ff] border border-slate-200/80 -mr-7 shrink-0" />
             </div>
 
-            {/* Grace Period Countdown when Serving */}
+            {/* Queue-Position Check-In Status (never moves with predicted time) */}
+            {!activeUserToken.checkedIn && activeUserToken.status === 'waiting' && (
+              <div className="mt-4 rounded-2xl bg-amber-500/12 border border-amber-500/30 p-3 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-amber-900">
+                  Not Checked In — Show this QR to reception before fewer than{' '}
+                  <strong>{activeUserToken.checkInBeforeAhead ?? 10} people</strong> are ahead.
+                </span>
+              </div>
+            )}
+
             {activeUserToken.status === 'serving' && (
-              <div className="mt-4 rounded-2xl bg-amber-500/12 border border-amber-500/30 p-3 flex items-center justify-between">
-                <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                  <Timer className="w-4 h-4 text-amber-600" />
-                  {t.graceTimerLabel}
-                </span>
-                <span className="font-mono text-sm font-extrabold text-amber-800">
-                  {formatTimer(graceSecondsLeft)}
-                </span>
+              <div className="mt-4 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 p-3 text-xs font-bold text-emerald-900">
+                Now Serving — If missed, the counter calls the next patient right away and you are re-queued 3 spots later.
               </div>
             )}
 
@@ -214,20 +217,28 @@ export default function MyTokenView({ onGoDiscover }) {
               </div>
             </div>
 
-            {/* AI Confidence & Turn Alert Toggle */}
-            <div className="mt-3 rounded-2xl bg-sky-500/10 border border-sky-500/25 px-3.5 py-2.5 flex items-center justify-between text-xs">
+            {/* Prediction Interval & Turn Alert Toggle */}
+            <div className="mt-3 rounded-2xl bg-sky-500/10 border border-sky-500/25 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 text-sky-800 font-bold">
                 <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-                {t.confidence}: {activeUserToken.confidence || 91}%
+                {activeUserToken.intervalCoveragePct || 80}% conformal range (synthetic demo)
               </span>
               <button
                 onClick={handleEnableAlerts}
-                className="inline-flex items-center gap-1 font-bold text-indigo-700 hover:underline"
+                className="inline-flex items-center gap-1 font-bold text-indigo-700 hover:underline shrink-0"
               >
                 <Volume2 className="w-3.5 h-3.5" />
                 {alertsGranted ? t.alertsEnabled : t.enableAlerts}
               </button>
             </div>
+            {activeUserToken.priority !== 'standard' && (
+              <p className="mt-2 text-[11px] text-indigo-800 bg-indigo-500/10 border border-indigo-500/20 rounded-xl px-3 py-1.5 font-semibold">
+                Priority ({activeUserToken.priority}):{' '}
+                {activeUserToken.priorityStatus === 'approved'
+                  ? 'Approved by staff'
+                  : 'Pending staff verification at reception'}
+              </p>
+            )}
 
             {/* Actions */}
             <div className="mt-5 grid grid-cols-2 gap-2.5">
@@ -261,12 +272,17 @@ export default function MyTokenView({ onGoDiscover }) {
             </div>
           </motion.div>
 
-          {/* Simulated SMS / Notification Log */}
+          {/* Test-Mode SMS Channel Log */}
           <div className="glass rounded-2xl p-4">
-            <p className="text-xs font-bold text-slate-700 flex items-center gap-1.5 mb-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              Notification &amp; SMS Log
-            </p>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <p className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                SMS Alert Channel (Test Mode)
+              </p>
+              <span className="text-[10px] font-semibold text-amber-700 bg-amber-500/12 px-2 py-0.5 rounded-full">
+                DLT required in prod
+              </span>
+            </div>
             <div className="space-y-2 max-h-32 overflow-y-auto">
               {smsLog.slice(0, 3).map((item) => (
                 <div

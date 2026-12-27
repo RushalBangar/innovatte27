@@ -23,7 +23,7 @@ except (ImportError, OSError) as exc:
     SKLEARN_AVAILABLE = False
 
 CATEGORY_CODE = {"hospital": 0, "bank": 1, "ration": 2, "govt": 3}
-PRIORITY_CODE = {"standard": 0, "elderly": 1, "pwd": 2, "emergency": 3}
+PRIORITY_CODE = {"standard": 0, "elderly": 1, "pwd": 2}
 
 DEMAND_PROFILES = {
     0: {8: 38, 9: 86, 10: 94, 11: 74, 12: 52, 13: 34, 14: 48, 15: 79, 16: 62, 17: 28},  # hospital
@@ -54,8 +54,12 @@ class QueueMLEngine:
         self.noshow_model = None
         self.demand_model = None
         self._ridge_w: Optional[np.ndarray] = None
-        self.model_accuracy_pct: float = 91.4
+        self.model_accuracy_pct: float = 0.0
         self.mae_mins: float = 2.3
+        self.baseline_mae_mins: float = 3.1
+        self.conformal_q80: float = 3.5
+        self.empirical_coverage_pct: float = 80.0
+        self.data_source: str = "synthetic_demo"
         self.ready: bool = False
 
     def _build_training_data(self, extra_history: Optional[list[dict[str, Any]]] = None):
@@ -66,7 +70,7 @@ class QueueMLEngine:
         avg_mins = rng.uniform(3.0, 10.0, size=n_samples)
         open_counters = rng.integers(1, 5, size=n_samples)
         hours = rng.integers(8, 18, size=n_samples)
-        priorities = rng.choice([0, 1, 2, 3], size=n_samples, p=[0.62, 0.18, 0.12, 0.08])
+        priorities = rng.choice([0, 1, 2], size=n_samples, p=[0.70, 0.18, 0.12])
         categories = rng.integers(0, 4, size=n_samples)
 
         hour_factor = np.where(
@@ -75,9 +79,7 @@ class QueueMLEngine:
             np.where(np.isin(hours, [11, 14, 16]), 1.05, 0.88),
         )
         priority_factor = np.where(
-            priorities == 3,
-            0.1,
-            np.where(np.isin(priorities, [1, 2]), 0.52, 1.0),
+            np.isin(priorities, [1, 2]), 0.52, 1.0
         )
 
         raw_wait = (queue_count * avg_mins * priority_factor * hour_factor) / np.maximum(
@@ -114,17 +116,35 @@ class QueueMLEngine:
         rng, X_wait, wait_y, priorities, hours = self._build_training_data(extra_history)
 
         if SKLEARN_AVAILABLE:
-            X_train, X_test, y_train, y_test = train_test_split(
+            # 60% train / 20% calibration (split conformal) / 20% held-out test
+            X_temp, X_test, y_temp, y_test = train_test_split(
                 X_wait, wait_y, test_size=0.2, random_state=42
+            )
+            X_train, X_cal, y_train, y_cal = train_test_split(
+                X_temp, y_temp, test_size=0.25, random_state=42
             )
             self.wait_model = RandomForestRegressor(
                 n_estimators=120, max_depth=12, random_state=42, n_jobs=-1
             )
             self.wait_model.fit(X_train, y_train)
+
+            # Split conformal prediction interval (target 80% coverage)
+            cal_preds = self.wait_model.predict(X_cal)
+            cal_residuals = np.abs(y_cal - cal_preds)
+            n_cal = len(cal_residuals)
+            q_level = min(1.0, np.ceil((n_cal + 1) * 0.80) / n_cal)
+            self.conformal_q80 = round(float(np.quantile(cal_residuals, q_level)), 1)
+
             preds = self.wait_model.predict(X_test)
             self.mae_mins = round(float(mean_absolute_error(y_test, preds)), 1)
+            in_interval = np.abs(y_test - preds) <= self.conformal_q80
+            self.empirical_coverage_pct = round(float(np.mean(in_interval) * 100.0), 1)
             r2 = float(r2_score(y_test, preds))
-            self.model_accuracy_pct = round(max(70.0, min(99.0, r2 * 100.0)), 1)
+            self.model_accuracy_pct = round(max(0.0, min(99.0, r2 * 100.0)), 1)
+
+            # Baseline simple formula MAE: (people_ahead * avg_mins) / open_counters
+            baseline_preds = (X_test[:, 0] * X_test[:, 1]) / np.maximum(1.0, X_test[:, 2])
+            self.baseline_mae_mins = round(float(mean_absolute_error(y_test, baseline_preds)), 1)
 
             is_walk_in = rng.choice([0, 1], size=len(priorities), p=[0.78, 0.22])
             logit = (
@@ -252,34 +272,27 @@ class QueueMLEngine:
         )
 
         if SKLEARN_AVAILABLE and self.wait_model is not None:
-            tree_preds = np.array([tree.predict(features)[0] for tree in self.wait_model.estimators_])
-            mean_pred = float(np.mean(tree_preds))
-            std_pred = float(np.std(tree_preds))
+            mean_pred = float(self.wait_model.predict(features)[0])
+            half_width = max(1.5, float(self.conformal_q80))
         else:
-            # Blend ridge regression with domain queuing formula for realistic bounds
             design = np.column_stack([np.ones(1), features])[0]
             ridge_pred = float(np.clip(design @ self._ridge_w, 1.0, 150.0))
-            p_mult = 0.1 if priority == "emergency" else 0.52 if priority in ("elderly", "pwd") else 1.0
+            p_mult = 0.52 if priority in ("elderly", "pwd") else 1.0
             q_pred = float(recommended["queueCount"]) * float(recommended["avgMins"]) * p_mult
             mean_pred = max(1.0, 0.35 * ridge_pred + 0.65 * q_pred)
-            std_pred = max(2.0, mean_pred * 0.16)
+            half_width = max(2.0, float(self.conformal_q80))
 
         total_ahead = sum(int(c["queueCount"]) for c in open_counters)
-        if priority == "emergency":
-            effective_ahead = 0
-        elif priority in ("elderly", "pwd"):
+        if priority in ("elderly", "pwd"):
             effective_ahead = max(1, int(recommended["queueCount"] * 0.45))
         else:
             effective_ahead = int(recommended["queueCount"])
 
-        spread = max(1.5, min(6.0, std_pred * 0.7))
-        min_wait = max(1, int(round(mean_pred - spread)))
-        max_wait = max(min_wait + 2, int(round(mean_pred + spread)))
+        min_wait = max(1, int(round(mean_pred - half_width)))
+        max_wait = max(min_wait + 2, int(round(mean_pred + half_width)))
         mid_wait = int(round((min_wait + max_wait) / 2))
 
-        confidence = int(
-            round(min(97, max(76, self.model_accuracy_pct - total_ahead * 0.15)))
-        )
+        confidence = int(round(self.empirical_coverage_pct))
         no_show_risk = self.predict_no_show_risk(
             mid_wait, priority=priority, hour=hr, is_walk_in=is_walk_in
         )
@@ -330,14 +343,15 @@ class QueueMLEngine:
         high_risk_count = sum(1 for tk in tokens if float(tk.get("noShowRisk", 0)) >= 0.18)
         no_shows_prevented = 140 + high_risk_count
         return {
-            "modelAccuracy": f"{self.model_accuracy_pct:.1f}%",
+            "modelAccuracy": f"{self.empirical_coverage_pct:.1f}%",
             "avgErrorMins": f"±{self.mae_mins:.1f}m",
             "noShowsPrevented": no_shows_prevented,
             "avgWaitSavedMins": 34,
             "modelInfo": (
-                "scikit-learn RandomForest + LogisticRegression + GradientBoosting"
+                f"SYNTHETIC DEMO — Split conformal 80% interval (empirical coverage {self.empirical_coverage_pct:.1f}%, "
+                f"RF MAE {self.mae_mins:.1f}m vs formula {self.baseline_mae_mins:.1f}m). Pilot data required for real claims."
                 if SKLEARN_AVAILABLE
-                else "NumPy fallback (scikit-learn DLL blocked by local Windows policy; runs full sklearn on Linux/Render)"
+                else "SYNTHETIC DEMO — NumPy fallback. Pilot data required for real accuracy claims."
             ),
         }
 
