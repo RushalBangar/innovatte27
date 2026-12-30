@@ -18,6 +18,7 @@ const AdminView = lazy(() => import('./components/AdminView'));
 const SuperAdminView = lazy(() => import('./components/SuperAdminView'));
 const AnalyticsView = lazy(() => import('./components/AnalyticsView'));
 const KioskView = lazy(() => import('./components/KioskView'));
+const TvDisplayView = lazy(() => import('./components/TvDisplayView'));
 
 function ViewFallback() {
   return (
@@ -40,7 +41,8 @@ function AppShell() {
     else if (role === 'super_admin') setActiveTab('super_admin');
     else if (role === 'analytics') setActiveTab('analytics');
     else if (role === 'kiosk') setActiveTab('kiosk');
-    else if (role === 'citizen' && ['admin', 'super_admin', 'analytics', 'kiosk'].includes(activeTab)) {
+    else if (role === 'tv') setActiveTab('tv');
+    else if (role === 'citizen' && ['admin', 'super_admin', 'analytics', 'kiosk', 'tv'].includes(activeTab)) {
       setActiveTab('discover');
     }
   }, [role]);
@@ -128,6 +130,7 @@ function AppShell() {
             )}
             {activeTab === 'analytics' && <AnalyticsView />}
             {activeTab === 'kiosk' && <KioskView />}
+            {activeTab === 'tv' && <TvDisplayView />}
           </Suspense>
         </motion.div>
       </main>

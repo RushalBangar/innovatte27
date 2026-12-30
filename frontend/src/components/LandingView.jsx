@@ -184,7 +184,7 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
       {/* How It Works */}
       <section className="glass rounded-3xl p-5 sm:p-7">
         <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
-          How QueueLess Works
+          {t.howItWorks}
         </h2>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           {steps.map((st) => (

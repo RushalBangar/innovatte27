@@ -140,7 +140,7 @@ export default function DiscoverView({ onSelectCentre }) {
               }`}
             >
               <List className="w-3.5 h-3.5" />
-              List
+              {t.list || 'List'}
             </button>
             <button
               onClick={() => setViewMode('map')}
@@ -151,7 +151,7 @@ export default function DiscoverView({ onSelectCentre }) {
               }`}
             >
               <MapIcon className="w-3.5 h-3.5" />
-              Map
+              {t.map || 'Map'}
             </button>
             <button
               onClick={() => setViewMode('compare')}
@@ -162,7 +162,7 @@ export default function DiscoverView({ onSelectCentre }) {
               }`}
             >
               <Scale className="w-3.5 h-3.5" />
-              Compare
+              {t.compare || 'Compare'}
             </button>
           </div>
         </div>
@@ -301,7 +301,11 @@ export default function DiscoverView({ onSelectCentre }) {
                         CROWD_STYLES[centre.crowdLevel] || CROWD_STYLES.Medium
                       }`}
                     >
-                      {centre.crowdLevel} Crowd
+                      {centre.crowdLevel === 'High'
+                        ? t.crowdHigh
+                        : centre.crowdLevel === 'Low'
+                        ? t.crowdLow
+                        : t.crowdMedium}
                     </span>
                   </div>
 
@@ -319,16 +323,16 @@ export default function DiscoverView({ onSelectCentre }) {
                     <div className="rounded-2xl bg-white/60 border border-slate-200/80 p-2.5">
                       <p className="text-[10px] text-slate-500 flex items-center gap-1">
                         <Users className="w-3 h-3 text-indigo-600" />
-                        In Queue
+                        {t.inQueue}
                       </p>
                       <p className="text-sm font-extrabold text-slate-900 mt-0.5">
-                        {totalQueue} people
+                        {totalQueue} {t.people}
                       </p>
                     </div>
                     <div className="rounded-2xl bg-white/60 border border-slate-200/80 p-2.5">
-                      <p className="text-[10px] text-slate-500">Counters</p>
+                      <p className="text-[10px] text-slate-500">{t.counters}</p>
                       <p className="text-sm font-extrabold text-emerald-600 mt-0.5">
-                        {openCounters}/{centre.counters.length} Open
+                        {openCounters}/{centre.counters.length} {t.open}
                       </p>
                     </div>
                   </div>

@@ -19,11 +19,12 @@ export default function TopBar({ onOpenAuth, installPrompt, onInstall, onGoHome 
 
   // Always show full navigation on PC navbar; ProtectedRoute enforces auth/role checks on click
   const roles = [
-    { id: 'citizen', label: 'Citizen' },
-    { id: 'admin', label: 'Centre Admin' },
-    { id: 'super_admin', label: 'Super Admin' },
-    { id: 'analytics', label: 'AI' },
-    { id: 'kiosk', label: 'Kiosk' },
+    { id: 'citizen', label: t.citizen || 'Citizen' },
+    { id: 'admin', label: t.centreAdmin || 'Centre Admin' },
+    { id: 'super_admin', label: t.superAdmin || 'Super Admin' },
+    { id: 'analytics', label: t.aiShort || 'AI' },
+    { id: 'kiosk', label: t.kiosk || 'Kiosk' },
+    { id: 'tv', label: t.tvShort || 'TV' },
   ];
 
   return (
@@ -107,7 +108,7 @@ export default function TopBar({ onOpenAuth, installPrompt, onInstall, onGoHome 
           >
             <UserCircle2 className="w-4 h-4 text-indigo-600" />
             <span className="hidden sm:inline max-w-[90px] truncate">
-              {isAuthenticated ? user.name.split(' ')[0] : 'Sign In'}
+              {isAuthenticated ? user.name.split(' ')[0] : t.signIn || 'Sign In'}
             </span>
             {isAuthenticated && (
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 hidden sm:inline" />

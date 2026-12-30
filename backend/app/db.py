@@ -389,10 +389,22 @@ class QueueRepository:
             ).eq("id", counter_id).eq("centre_id", centre_id).execute()
 
             if next_token:
-                self.client.table("queue_tokens").update({"status": next_status}).eq(
+                update_payload = {"status": next_status}
+                if served_at_ms:
+                    update_payload["served_at"] = served_at_ms
+                self.client.table("queue_tokens").update(update_payload).eq(
                     "id", next_token["id"]
                 ).execute()
-                # Log outcome for future ML retraining
+
+                # Compute real elapsed wait minutes (from token id epoch ms if available)
+                real_wait_mins = float(counter["avgMins"])
+                tok_id = str(next_token.get("id", ""))
+                if tok_id.startswith("t-") and tok_id[2:].isdigit():
+                    elapsed = (time.time() * 1000 - int(tok_id[2:])) / 60000.0
+                    if 0.2 <= elapsed <= 240.0:
+                        real_wait_mins = round(elapsed, 1)
+
+                # Log real outcome for future ML retraining
                 self.client.table("queue_history").insert(
                     {
                         "centre_id": centre_id,
@@ -404,9 +416,7 @@ class QueueRepository:
                             1 for c in centre["counters"] if c["status"] == "open"
                         ),
                         "hour": max(8, min(17, datetime.now().hour)),
-                        "actual_wait_mins": float(
-                            next_token.get("estMinWait") or counter["avgMins"]
-                        ),
+                        "actual_wait_mins": real_wait_mins,
                         "was_no_show": outcome == "no-show",
                     }
                 ).execute()
