@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Tv, Radio, AlertTriangle, Clock } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
+import { tr } from '../data/translations';
 
 export default function TvDisplayView() {
-  const { centres, tokens, connectionStatus, t } = useQueue();
+  const { centres, tokens, connectionStatus, t, lang } = useQueue();
   const [selectedCentreId, setSelectedCentreId] = useState(centres[0]?.id || 'hosp-1');
   const [clock, setClock] = useState(() =>
     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -48,7 +49,7 @@ export default function TvDisplayView() {
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              {centre.name} · {centre.address}
+              {tr(centre.name, lang)} · {tr(centre.address, lang)}
             </p>
           </div>
         </div>
@@ -61,7 +62,7 @@ export default function TvDisplayView() {
           >
             {centres.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {tr(c.name, lang)}
               </option>
             ))}
           </select>
@@ -96,7 +97,7 @@ export default function TvDisplayView() {
               }`}
             >
               <p className="text-xs font-bold uppercase tracking-wider opacity-80">
-                {cnt.name}
+                {tr(cnt.name, lang)}
               </p>
               <p className="text-5xl sm:text-6xl font-extrabold tracking-tight my-3 font-mono">
                 {cnt.status === 'open' ? cnt.currentToken : 'PAUSED'}

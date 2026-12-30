@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 import { predictWaitAndCounter } from '../data/mockData';
+import { tr } from '../data/translations';
 
 const CentreMap = lazy(() => import('./CentreMap'));
 
@@ -54,7 +55,9 @@ const CROWD_STYLES = {
 };
 
 export default function DiscoverView({ onSelectCentre }) {
-  const { centres, t } = useQueue();
+  const { centres, t, lang } = useQueue();
+  const unitMin = lang === 'en' ? 'm' : 'मि.';
+  const unitKm = lang === 'en' ? 'km' : 'कि.मी.';
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [viewMode, setViewMode] = useState('list'); // 'list' | 'map' | 'compare'
@@ -231,7 +234,7 @@ export default function DiscoverView({ onSelectCentre }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-extrabold text-slate-500">#{idx + 1}</span>
                     <span className="text-sm font-bold text-slate-900 truncate">
-                      {centre.name}
+                      {tr(centre.name, lang)}
                     </span>
                     {idx === 0 && !centre.crowdEmergency && (
                       <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">
@@ -245,19 +248,19 @@ export default function DiscoverView({ onSelectCentre }) {
                     )}
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    {centre.distanceKm} km · {totalQueue} waiting · {openCounters}/
-                    {centre.counters.length} counters open
+                    {centre.distanceKm} {unitKm} · {totalQueue} {t.people} · {openCounters}/
+                    {centre.counters.length} {t.open}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-xs font-extrabold text-sky-700">
-                    {ai.minWait}–{ai.maxWait}m
+                    {ai.minWait}–{ai.maxWait}{unitMin}
                   </span>
                   <button
                     onClick={() => onSelectCentre(centre)}
                     className="px-3.5 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-500 transition"
                   >
-                    Book
+                    {t.book}
                   </button>
                 </div>
               </div>
@@ -288,11 +291,11 @@ export default function DiscoverView({ onSelectCentre }) {
                       </div>
                       <div className="min-w-0">
                         <h3 className="font-bold text-base text-slate-900 truncate">
-                          {centre.name}
+                          {tr(centre.name, lang)}
                         </h3>
                         <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5 truncate">
                           <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
-                          {centre.address} · {centre.distanceKm} km
+                          {tr(centre.address, lang)} · {centre.distanceKm} {unitKm}
                         </p>
                       </div>
                     </div>
@@ -317,7 +320,7 @@ export default function DiscoverView({ onSelectCentre }) {
                         {t.estWait}
                       </p>
                       <p className="text-sm font-extrabold text-slate-900 mt-0.5">
-                        {ai.minWait}–{ai.maxWait}m
+                        {ai.minWait}–{ai.maxWait}{unitMin}
                       </p>
                     </div>
                     <div className="rounded-2xl bg-white/60 border border-slate-200/80 p-2.5">

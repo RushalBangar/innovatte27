@@ -3,9 +3,10 @@ import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import { MonitorSmartphone, Printer, CheckCircle2, RotateCcw } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
+import { tr } from '../data/translations';
 
 export default function KioskView() {
-  const { centres, bookToken, t } = useQueue();
+  const { centres, bookToken, t, lang } = useQueue();
   const [centreId, setCentreId] = useState(centres[0].id);
   const [visitorName, setVisitorName] = useState('');
   const [priority, setPriority] = useState('standard');
@@ -97,7 +98,7 @@ export default function KioskView() {
               >
                 {centres.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {tr(c.name, lang)}
                   </option>
                 ))}
               </select>

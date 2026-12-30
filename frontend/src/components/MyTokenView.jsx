@@ -15,6 +15,7 @@ import {
   Timer,
 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
+import { tr } from '../data/translations';
 
 export default function MyTokenView({ onGoDiscover }) {
   const {
@@ -22,6 +23,7 @@ export default function MyTokenView({ onGoDiscover }) {
     tokens,
     centres,
     t,
+    lang,
     cancelToken,
     advanceCounter,
     completeActiveUserToken,
@@ -149,9 +151,9 @@ export default function MyTokenView({ onGoDiscover }) {
             </div>
 
             <div className="mt-3">
-              <p className="text-sm font-bold text-slate-900">{activeUserToken.centreName}</p>
+              <p className="text-sm font-bold text-slate-900">{tr(activeUserToken.centreName, lang)}</p>
               <p className="text-xs text-slate-500">
-                {activeUserToken.department} · {counter?.name || activeUserToken.counterId}
+                {tr(activeUserToken.department, lang)} · {tr(counter?.name || activeUserToken.counterId, lang)}
               </p>
             </div>
 
@@ -325,7 +327,7 @@ export default function MyTokenView({ onGoDiscover }) {
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                    {item.centreName}
+                    {tr(item.centreName, lang)}
                   </p>
                 </div>
 

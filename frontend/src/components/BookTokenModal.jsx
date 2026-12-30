@@ -3,9 +3,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, Clock, ShieldAlert, CheckCircle2, UserCheck } from 'lucide-react';
 import { predictWaitAndCounter } from '../data/mockData';
 import { useQueue } from '../context/QueueContext';
+import { tr } from '../data/translations';
 
 export default function BookTokenModal({ centre, onClose, onBooked }) {
-  const { t, user, bookToken } = useQueue();
+  const { t, lang, user, bookToken } = useQueue();
+  const unitMin = lang === 'en' ? 'm' : 'मि.';
   const [departmentId, setDepartmentId] = useState(centre?.departments[0]?.id || '');
   const [priority, setPriority] = useState('standard');
   const [visitorName, setVisitorName] = useState(user.name === 'Guest Citizen' ? '' : user.name);
@@ -65,8 +67,8 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
               <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
                 {centre.category}
               </span>
-              <h2 className="text-lg font-extrabold text-slate-900 mt-0.5">{centre.name}</h2>
-              <p className="text-xs text-slate-500">{centre.address}</p>
+              <h2 className="text-lg font-extrabold text-slate-900 mt-0.5">{tr(centre.name, lang)}</h2>
+              <p className="text-xs text-slate-500">{tr(centre.address, lang)}</p>
             </div>
             <button
               onClick={onClose}
@@ -109,8 +111,8 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
                         : 'bg-white/60 border-slate-200/80 text-slate-700 hover:bg-white'
                     }`}
                   >
-                    <span className="font-semibold">{dept.name}</span>
-                    <span className="text-xs text-slate-500">~{dept.avgMins}m/person</span>
+                    <span className="font-semibold">{tr(dept.name, lang)}</span>
+                    <span className="text-xs text-slate-500">~{dept.avgMins}{unitMin}</span>
                   </button>
                 ))}
               </div>
@@ -167,11 +169,11 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
               </div>
               <div className="mt-2 flex items-center justify-between text-sm">
                 <span className="text-slate-800 font-bold">
-                  {ai.recommendedCounter?.name}
+                  {tr(ai.recommendedCounter?.name, lang)}
                 </span>
                 <span className="inline-flex items-center gap-1 text-slate-900 font-extrabold">
                   <Clock className="w-3.5 h-3.5 text-sky-600" />
-                  {ai.minWait}–{ai.maxWait} mins
+                  {ai.minWait}–{ai.maxWait} {unitMin}
                 </span>
               </div>
             </div>

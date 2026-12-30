@@ -2,6 +2,8 @@ import React from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import { predictWaitAndCounter } from '../data/mockData';
+import { useQueue } from '../context/QueueContext';
+import { tr } from '../data/translations';
 
 const createGlassPin = (category, crowdLevel) => {
   const colorMap = {
@@ -40,6 +42,8 @@ const createGlassPin = (category, crowdLevel) => {
 };
 
 export default function CentreMap({ centres, onBook }) {
+  const { lang, t } = useQueue();
+  const unitMin = lang === 'en' ? 'min' : 'मि.';
   const center = centres[0] ? [centres[0].lat, centres[0].lng] : [18.5204, 73.8567];
 
   return (
@@ -64,21 +68,21 @@ export default function CentreMap({ centres, onBook }) {
             >
               <Popup>
                 <div className="p-1 min-w-[180px]">
-                  <p className="font-bold text-sm text-slate-900">{centre.name}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{centre.address}</p>
+                  <p className="font-bold text-sm text-slate-900">{tr(centre.name, lang)}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{tr(centre.address, lang)}</p>
                   <div className="flex items-center justify-between mt-2 text-xs">
                     <span className="text-sky-600 font-bold">
-                      Est: {ai.minWait}-{ai.maxWait} min
+                      {t.estWait}: {ai.minWait}-{ai.maxWait} {unitMin}
                     </span>
                     <span className="text-emerald-600 font-bold">
-                      {ai.confidence}% AI conf.
+                      {ai.confidence}% {t.aiConf}
                     </span>
                   </div>
                   <button
                     onClick={() => onBook(centre)}
                     className="mt-2.5 w-full py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs transition"
                   >
-                    Book Token
+                    {t.bookToken}
                   </button>
                 </div>
               </Popup>
