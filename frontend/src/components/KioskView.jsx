@@ -38,7 +38,7 @@ export default function KioskView() {
           <div>
             <h2 className="text-lg font-extrabold text-slate-900">{t.walkInKiosk}</h2>
             <p className="text-xs text-slate-500">
-              For citizens without smartphones — instant digital/printed token
+              {t.kioskSub}
             </p>
           </div>
         </div>
@@ -50,7 +50,7 @@ export default function KioskView() {
             className="mt-6 glass rounded-3xl p-5 text-center border-emerald-500/35"
           >
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-              Token Issued Successfully
+              {t.tokenIssued}
             </span>
             <h3 className="text-4xl font-extrabold text-slate-900 mt-1">
               {issuedToken.tokenNumber}
@@ -73,14 +73,14 @@ export default function KioskView() {
                 className="py-2.5 rounded-xl glass-pill text-xs font-bold text-slate-800 flex items-center justify-center gap-1.5 hover:bg-white transition"
               >
                 <Printer className="w-4 h-4" />
-                Print Slip
+                {t.printSlip}
               </button>
               <button
                 onClick={() => setIssuedToken(null)}
                 className="py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-sky-500 transition"
               >
                 <RotateCcw className="w-4 h-4" />
-                Next Visitor
+                {t.nextVisitor}
               </button>
             </div>
           </motion.div>
@@ -88,7 +88,7 @@ export default function KioskView() {
           <form onSubmit={handleIssue} className="mt-5 space-y-4">
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
-                Service Centre
+                {t.serviceCentre}
               </label>
               <select
                 value={centreId}
@@ -117,19 +117,18 @@ export default function KioskView() {
             </div>
 
             <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 px-3 py-2 text-[11px] text-rose-800">
-              <strong>Medical emergency?</strong> Direct patient straight to Casualty / ER or call{' '}
-              <strong>108 / 112</strong>.
+              <strong>{t.emergencyTitle}</strong> {t.emergencyBody}
             </div>
 
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
-                Category
+                {t.category}
               </label>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'standard', label: 'Standard' },
-                  { id: 'elderly', label: 'Elderly (60+)' },
-                  { id: 'pwd', label: 'PwD Priority' },
+                  { id: 'standard', label: t.standard },
+                  { id: 'elderly', label: t.elderly },
+                  { id: 'pwd', label: t.pwd },
                 ].map((p) => (
                   <button
                     key={p.id}
@@ -152,7 +151,7 @@ export default function KioskView() {
               className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-500 to-sky-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md shadow-teal-500/20 hover:brightness-110 transition"
             >
               <CheckCircle2 className="w-4 h-4" />
-              Generate Walk-in Token
+              {t.generateWalkIn}
             </button>
           </form>
         )}

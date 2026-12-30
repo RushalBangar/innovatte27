@@ -80,14 +80,14 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
             {/* Visitor Name */}
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
-                Visitor Name
+                {t.visitorName}
               </label>
               <input
                 type="text"
                 value={visitorName}
                 onChange={(e) => setVisitorName(e.target.value)}
                 className="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm"
-                placeholder="Enter full name"
+                placeholder={t.enterFullName}
                 required
               />
             </div>
@@ -95,7 +95,7 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
             {/* Department */}
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
-                Select Service / Department
+                {t.selectService}
               </label>
               <div className="grid grid-cols-1 gap-2">
                 {centre.departments.map((dept) => (
@@ -120,8 +120,7 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
             <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 px-3 py-2 text-[11px] text-rose-800 flex items-start gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
               <span>
-                <strong>Medical emergency?</strong> Do not book a token. Go straight to{' '}
-                <strong>Casualty / ER</strong> or call <strong>108 / 112</strong>.
+                <strong>{t.emergencyTitle}</strong> {t.emergencyBody}
               </span>
             </div>
 
@@ -150,7 +149,7 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
               {priority !== 'standard' && (
                 <p className="mt-2 text-[11px] text-amber-800 flex items-center gap-1.5 bg-amber-500/12 border border-amber-500/30 rounded-xl px-3 py-2">
                   <ShieldAlert className="w-4 h-4 shrink-0 text-amber-600" />
-                  Priority requests are marked <strong>Pending</strong> until reception staff approve them on-site.
+                  {t.priorityPendingNote}
                 </p>
               )}
             </div>
@@ -160,7 +159,7 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700">
                   <Sparkles className="w-3.5 h-3.5" />
-                  AI Smart Counter Allocation
+                  {t.smartAllocation}
                 </span>
                 <span className="text-[11px] font-bold text-emerald-700">
                   {ai.confidence}% confidence

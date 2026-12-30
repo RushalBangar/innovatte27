@@ -166,8 +166,7 @@ export default function MyTokenView({ onGoDiscover }) {
             {!activeUserToken.checkedIn && activeUserToken.status === 'waiting' && (
               <div className="mt-4 rounded-2xl bg-amber-500/12 border border-amber-500/30 p-3 flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-amber-900">
-                  Not Checked In — Show this QR to reception before fewer than{' '}
-                  <strong>{activeUserToken.checkInBeforeAhead ?? 10} people</strong> are ahead.
+                  {t.checkInNotice}
                 </span>
               </div>
             )}
@@ -181,9 +180,9 @@ export default function MyTokenView({ onGoDiscover }) {
             {/* Live Progress Bar */}
             <div className="mt-5">
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="text-slate-600 font-semibold">Queue Progress</span>
+                <span className="text-slate-600 font-semibold">{t.queueProgress}</span>
                 <span className="text-sky-600 font-bold">
-                  {activeUserToken.status === 'serving' ? 'Now Serving!' : `${ahead} ahead`}
+                  {activeUserToken.status === 'serving' ? t.nowServing : `${ahead} ${t.ahead}`}
                 </span>
               </div>
               <div className="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
@@ -248,7 +247,7 @@ export default function MyTokenView({ onGoDiscover }) {
                   className="py-2.5 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs font-bold text-emerald-800 hover:bg-emerald-500/25 transition flex items-center justify-center gap-1.5"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Mark Completed
+                  {t.markComplete}
                 </button>
               ) : (
                 <button
@@ -259,7 +258,7 @@ export default function MyTokenView({ onGoDiscover }) {
                   title="Preview next turn"
                 >
                   <FastForward className="w-3.5 h-3.5" />
-                  Advance Turn
+                  {t.advanceTurn}
                 </button>
               )}
               <button
@@ -277,10 +276,10 @@ export default function MyTokenView({ onGoDiscover }) {
             <div className="flex items-center justify-between gap-2 mb-2">
               <p className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                SMS Alert Channel (Test Mode)
+                {t.smsChannelTitle}
               </p>
               <span className="text-[10px] font-semibold text-amber-700 bg-amber-500/12 px-2 py-0.5 rounded-full">
-                DLT required in prod
+                {t.dltRequired}
               </span>
             </div>
             <div className="space-y-2 max-h-32 overflow-y-auto">

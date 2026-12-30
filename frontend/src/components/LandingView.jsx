@@ -19,60 +19,24 @@ import { useQueue } from '../context/QueueContext';
 export default function LandingView({ onEnterApp, onOpenAdmin }) {
   const { t } = useQueue();
   const steps = [
-    {
-      num: '01',
-      title: 'Select Service Centre',
-      desc: 'Find nearby hospitals, banks, ration stores, or RTO offices with live crowd levels.',
-    },
-    {
-      num: '02',
-      title: 'Book Smart Token',
-      desc: 'Get an instant QR token assigned to the fastest counter via AI load balancing.',
-    },
-    {
-      num: '03',
-      title: 'Track Live Wait Time',
-      desc: 'See people ahead, currently serving token, and ML-predicted wait range.',
-    },
-    {
-      num: '04',
-      title: 'Arrive Just in Time',
-      desc: 'Receive turn-approaching alerts so you never waste hours in crowded lobbies.',
-    },
+    { num: '01', title: t.step1Title, desc: t.step1Desc },
+    { num: '02', title: t.step2Title, desc: t.step2Desc },
+    { num: '03', title: t.step3Title, desc: t.step3Desc },
+    { num: '04', title: t.step4Title, desc: t.step4Desc },
   ];
 
   const aiFeatures = [
-    {
-      icon: Clock,
-      title: 'Conformal Wait-Time Ranges',
-      desc: 'Uses split conformal prediction to show wait ranges alongside empirical coverage. Current numbers run on synthetic demo data pending a real clinic pilot.',
-      color: 'text-sky-600',
-    },
-    {
-      icon: BrainCircuit,
-      title: 'Hybrid Walk-In & Online Quota',
-      desc: 'District hospitals serve mostly walk-ins. Each centre configures its own walk-in vs. online share so remote bookings never take all early slots.',
-      color: 'text-indigo-600',
-    },
-    {
-      icon: ShieldCheck,
-      title: 'On-Site Check-In & Staff Priority',
-      desc: 'Remote tokens require on-site check-in by staff before a queue-position deadline. Elderly & PwD priority stays pending until staff approve it.',
-      color: 'text-emerald-600',
-    },
-    {
-      icon: MonitorSmartphone,
-      title: 'Non-Stalling Missed Turns',
-      desc: 'Counters never freeze waiting for absent visitors. Missed patients are re-queued 3 spots later while the next checked-in person is called immediately.',
-      color: 'text-teal-600',
-    },
+    { icon: Clock, title: t.feat1Title, desc: t.feat1Desc, color: 'text-sky-600' },
+    { icon: BrainCircuit, title: t.feat2Title, desc: t.feat2Desc, color: 'text-indigo-600' },
+    { icon: ShieldCheck, title: t.feat3Title, desc: t.feat3Desc, color: 'text-emerald-600' },
+    { icon: MonitorSmartphone, title: t.feat4Title, desc: t.feat4Desc, color: 'text-teal-600' },
   ];
 
   const sectors = [
-    { icon: Building2, name: 'Government Hospitals', sub: 'OPD, Blood Lab & Pharmacy' },
-    { icon: Landmark, name: 'Public & Rural Banks', sub: 'Cash, KYC & Pension Desks' },
-    { icon: ShoppingBasket, name: 'Ration (Rashan) Stores', sub: 'Grain Distribution & e-KYC' },
-    { icon: FileCheck2, name: 'Govt & RTO Offices', sub: 'Licenses & Document Seva' },
+    { icon: Building2, name: t.sec1Name, sub: t.sec1Sub },
+    { icon: Landmark, name: t.sec2Name, sub: t.sec2Sub },
+    { icon: ShoppingBasket, name: t.sec3Name, sub: t.sec3Sub },
+    { icon: FileCheck2, name: t.sec4Name, sub: t.sec4Sub },
   ];
 
   return (
@@ -101,8 +65,7 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
             </p>
 
             <div className="mt-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 px-3.5 py-2 text-xs text-rose-800">
-              <strong>Medical emergency?</strong> Do not book a token — go straight to{' '}
-              <strong>Casualty / ER</strong> or call <strong>108 / 112</strong>.
+              <strong>{t.emergencyTitle}</strong> {t.emergencyBody}
             </div>
             <div className="mt-4 flex flex-col sm:flex-row gap-3">
               <button
@@ -127,11 +90,11 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
             <div className="rounded-3xl bg-white/80 border border-white shadow-xl shadow-sky-900/10 p-5 space-y-3.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600">
-                  Live Smart Token
+                  {t.liveSmartToken}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-800">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  Synthetic Demo Preview
+                  {t.syntheticPreview}
                 </span>
               </div>
 
@@ -145,14 +108,14 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-slate-500">Est. Wait</p>
+                  <p className="text-xs text-slate-500">{t.estWait}</p>
                   <p className="text-lg font-extrabold text-sky-600">14–18m</p>
                 </div>
               </div>
 
               <div className="border-t border-dashed border-slate-200 pt-3 flex items-center justify-between text-xs">
-                <span className="text-slate-600 font-semibold">Currently Serving: OPD-019</span>
-                <span className="text-indigo-600 font-bold">5 ahead</span>
+                <span className="text-slate-600 font-semibold">{t.currentlyServing}: OPD-019</span>
+                <span className="text-indigo-600 font-bold">5 {t.ahead}</span>
               </div>
             </div>
           </div>
@@ -238,15 +201,14 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
               <span className="font-extrabold text-base text-slate-900">QueueLess</span>
             </div>
             <p className="text-xs text-slate-600 mt-2.5 leading-relaxed">
-              Enterprise-grade AI queue intelligence for public services, reducing wait-time
-              uncertainty and lobby overcrowding.
+              {t.footerDesc}
             </p>
           </div>
 
           {/* Industries Served */}
           <div>
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 mb-2.5">
-              Industries Served
+              {t.footerIndustries}
             </h3>
             <ul className="space-y-1.5 text-xs text-slate-600">
               <li>Hospitals &amp; Diagnostic Labs</li>

@@ -121,7 +121,7 @@ export default function DiscoverView({ onSelectCentre }) {
           <div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-600">
               <Sparkles className="w-3.5 h-3.5" />
-              AI-Powered Queue Transparency
+              {t.aiTransparency}
             </span>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
               {t.skipLineTitle}
@@ -341,8 +341,8 @@ export default function DiscoverView({ onSelectCentre }) {
                 {/* Footer */}
                 <div className="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between gap-2">
                   <span className="text-[11px] text-slate-600">
-                    Best: <strong className="text-sky-700">{ai.recommendedCounter?.id}</strong> ·{' '}
-                    {ai.confidence}% AI conf.
+                    {t.bestCounter}: <strong className="text-sky-700">{ai.recommendedCounter?.id}</strong> ·{' '}
+                    {ai.confidence}% {t.aiConf}
                   </span>
                   <button
                     onClick={() => onSelectCentre(centre)}
