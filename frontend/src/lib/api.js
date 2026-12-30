@@ -114,6 +114,19 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ rating }),
     }),
+  checkInToken: (tokenId) =>
+    request(`/api/tokens/${encodeURIComponent(tokenId)}/check-in`, {
+      method: 'POST',
+    }),
+  setTokenPriority: (tokenId, approved) =>
+    request(`/api/tokens/${encodeURIComponent(tokenId)}/priority`, {
+      method: 'POST',
+      body: JSON.stringify({ approved }),
+    }),
+  requeueToken: (tokenId) =>
+    request(`/api/tokens/${encodeURIComponent(tokenId)}/requeue`, {
+      method: 'POST',
+    }),
   verifyToken: (tokenNumber) =>
     request(`/api/tokens/verify/${encodeURIComponent(tokenNumber)}`),
   advanceCounter: (centreId, counterId, outcome = 'completed') =>

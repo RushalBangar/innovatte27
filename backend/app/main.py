@@ -18,6 +18,7 @@ from .ml import ml_engine
 from .schemas import (
     AdvanceCounterRequest,
     AnalyticsResponse,
+    ApprovePriorityRequest,
     BookTokenRequest,
     BootstrapResponse,
     CreateCentreRequest,
@@ -327,6 +328,55 @@ async def rate_token(
     result = repo.rate_token(token_id, req.rating)
     if not result:
         raise HTTPException(status_code=404, detail="Token not found")
+    return result
+
+
+@app.post("/api/tokens/{token_id}/check-in")
+async def check_in_token(
+    token_id: str,
+    user: dict = Depends(require_roles("admin", "super_admin")),
+):
+    target = next((tk for tk in repo.get_tokens() if tk["id"] == token_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="Token not found")
+    assert_centre_scope(user, target["centreId"])
+    result = repo.check_in_token(token_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="Token not found")
+    await ws_manager.broadcast("tokens_updated", result)
+    return result
+
+
+@app.post("/api/tokens/{token_id}/priority")
+async def set_token_priority(
+    token_id: str,
+    req: ApprovePriorityRequest,
+    user: dict = Depends(require_roles("admin", "super_admin")),
+):
+    target = next((tk for tk in repo.get_tokens() if tk["id"] == token_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="Token not found")
+    assert_centre_scope(user, target["centreId"])
+    result = repo.set_token_priority(token_id, req.approved)
+    if not result:
+        raise HTTPException(status_code=404, detail="Token not found")
+    await ws_manager.broadcast("tokens_updated", result)
+    return result
+
+
+@app.post("/api/tokens/{token_id}/requeue")
+async def requeue_token(
+    token_id: str,
+    user: dict = Depends(require_roles("admin", "super_admin")),
+):
+    target = next((tk for tk in repo.get_tokens() if tk["id"] == token_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="Token not found")
+    assert_centre_scope(user, target["centreId"])
+    result = repo.requeue_token(token_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="Token not found")
+    await ws_manager.broadcast("tokens_updated", result)
     return result
 
 

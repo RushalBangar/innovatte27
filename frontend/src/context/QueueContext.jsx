@@ -273,6 +273,9 @@ export function QueueProvider({ children }) {
           case 'centres_updated':
             if (payload.centres) setCentres(payload.centres);
             break;
+          case 'tokens_updated':
+            if (payload.tokens) setTokens(payload.tokens);
+            break;
           case 'token_booked':
             if (payload.centres) setCentres(payload.centres);
             if (payload.token) {
@@ -616,7 +619,18 @@ export function QueueProvider({ children }) {
   );
 
   const checkInToken = useCallback(
-    (tokenId) => {
+    async (tokenId) => {
+      if (backendOnlineRef.current) {
+        try {
+          const res = await api.checkInToken(tokenId);
+          if (res.tokens) setTokens(res.tokens);
+          pushToast('Checked In On-Site', 'Token is now active in the live queue.', 'success');
+          return;
+        } catch (err) {
+          pushToast('Check-In Failed', err.message, 'warning');
+          return;
+        }
+      }
       setTokens((prev) =>
         prev.map((tk) => (tk.id === tokenId ? { ...tk, checkedIn: true } : tk))
       );
@@ -626,7 +640,24 @@ export function QueueProvider({ children }) {
   );
 
   const approvePriority = useCallback(
-    (tokenId, approved) => {
+    async (tokenId, approved) => {
+      if (backendOnlineRef.current) {
+        try {
+          const res = await api.setTokenPriority(tokenId, approved);
+          if (res.tokens) setTokens(res.tokens);
+          pushToast(
+            approved ? 'Priority Approved' : 'Priority Declined',
+            approved
+              ? 'Staff verified eligibility; token moved to priority lane.'
+              : 'Token remains in the standard queue.',
+            approved ? 'success' : 'info'
+          );
+          return;
+        } catch (err) {
+          pushToast('Priority Update Failed', err.message, 'warning');
+          return;
+        }
+      }
       setTokens((prev) =>
         prev.map((tk) =>
           tk.id === tokenId
@@ -650,7 +681,22 @@ export function QueueProvider({ children }) {
   );
 
   const requeueMissedToken = useCallback(
-    (tokenId) => {
+    async (tokenId) => {
+      if (backendOnlineRef.current) {
+        try {
+          const res = await api.requeueToken(tokenId);
+          if (res.tokens) setTokens(res.tokens);
+          pushToast(
+            'Missed Turn Re-Queued',
+            'Patient placed 3 spots later so the counter stays moving.',
+            'info'
+          );
+          return;
+        } catch (err) {
+          pushToast('Re-Queue Failed', err.message, 'warning');
+          return;
+        }
+      }
       setTokens((prev) => {
         const target = prev.find((tk) => tk.id === tokenId);
         if (!target) return prev;

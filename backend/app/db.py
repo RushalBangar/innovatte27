@@ -111,6 +111,8 @@ class QueueRepository:
                         "crowdLevel": c["crowd_level"],
                         "avgServiceMins": float(c["avg_service_mins"]),
                         "active": bool(c.get("active", True)),
+                        "walkInQuotaPct": int(c.get("walk_in_quota_pct", 70)),
+                        "crowdEmergency": bool(c.get("crowd_emergency", False)),
                         "departments": dept_by_centre.get(cid, []),
                         "counters": sorted(
                             counter_by_centre.get(cid, []), key=lambda x: x["id"]
@@ -159,6 +161,10 @@ class QueueRepository:
                     "estMaxWait": r.get("est_max_wait"),
                     "confidence": r.get("confidence"),
                     "isWalkIn": bool(r.get("is_walk_in", False)),
+                    "checkedIn": bool(r.get("checked_in", bool(r.get("is_walk_in", False)))),
+                    "priorityStatus": r.get("priority_status") or ("pending" if r.get("priority") != "standard" else "none"),
+                    "checkInBeforeAhead": int(r.get("check_in_before_ahead", 10)),
+                    "missedCount": int(r.get("missed_count", 0)),
                     "userUid": r.get("user_uid"),
                     "servedAt": r.get("served_at"),
                     "rating": r.get("rating"),
@@ -496,6 +502,60 @@ class QueueRepository:
                 return {"token": tk}
         return {"token": {"id": token_id, "rating": rating}}
 
+    def check_in_token(self, token_id: str) -> Optional[dict[str, Any]]:
+        if self.mode == "supabase" and self.client:
+            self.client.table("queue_tokens").update({"checked_in": True}).eq("id", token_id).execute()
+            return {"tokens": self.get_tokens()}
+        for tk in self.tokens:
+            if tk["id"] == token_id:
+                tk["checkedIn"] = True
+                return {"tokens": self.get_tokens()}
+        return None
+
+    def set_token_priority(self, token_id: str, approved: bool) -> Optional[dict[str, Any]]:
+        tokens = self.get_tokens()
+        target = next((tk for tk in tokens if tk["id"] == token_id), None)
+        if not target:
+            return None
+        new_priority_status = "approved" if approved else "none"
+        new_priority = target["priority"] if approved else "standard"
+        if self.mode == "supabase" and self.client:
+            self.client.table("queue_tokens").update(
+                {"priority_status": new_priority_status, "priority": new_priority}
+            ).eq("id", token_id).execute()
+            return {"tokens": self.get_tokens()}
+        for tk in self.tokens:
+            if tk["id"] == token_id:
+                tk["priorityStatus"] = new_priority_status
+                tk["priority"] = new_priority
+                return {"tokens": self.get_tokens()}
+        return None
+
+    def requeue_token(self, token_id: str) -> Optional[dict[str, Any]]:
+        tokens = self.get_tokens()
+        target = next((tk for tk in tokens if tk["id"] == token_id), None)
+        if not target:
+            return None
+        new_missed = int(target.get("missedCount", 0)) + 1
+        if self.mode == "supabase" and self.client:
+            self.client.table("queue_tokens").update(
+                {
+                    "status": "waiting",
+                    "checked_in": True,
+                    "people_ahead": 3,
+                    "missed_count": new_missed,
+                }
+            ).eq("id", token_id).execute()
+            return {"tokens": self.get_tokens()}
+        for tk in self.tokens:
+            if tk["id"] == token_id:
+                tk["status"] = "waiting"
+                tk["checkedIn"] = True
+                tk["peopleAhead"] = 3
+                tk["missedCount"] = new_missed
+                return {"tokens": self.get_tokens()}
+        return None
+
     def create_centre(
         self,
         name: str,
@@ -564,6 +624,12 @@ class QueueRepository:
                 db_updates["crowd_level"] = updates["crowdLevel"]
             if "avgServiceMins" in updates:
                 db_updates["avg_service_mins"] = float(updates["avgServiceMins"])
+            if "walkInQuotaPct" in updates:
+                db_updates["walk_in_quota_pct"] = int(updates["walkInQuotaPct"])
+            if "crowdEmergency" in updates:
+                db_updates["crowd_emergency"] = bool(updates["crowdEmergency"])
+            if "active" in updates:
+                db_updates["active"] = bool(updates["active"])
             if db_updates:
                 self.client.table("service_centres").update(db_updates).eq("id", centre_id).execute()
         found = False

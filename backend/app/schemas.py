@@ -35,6 +35,7 @@ class ServiceCentreSchema(BaseModel):
     avgServiceMins: float
     active: bool = True
     walkInQuotaPct: int = 70
+    crowdEmergency: bool = False
     departments: list[DepartmentSchema] = Field(default_factory=list)
     counters: list[CounterSchema] = Field(default_factory=list)
 
@@ -117,7 +118,12 @@ class UpdateCentreRequest(BaseModel):
     crowdLevel: Optional[str] = None
     avgServiceMins: Optional[float] = None
     walkInQuotaPct: Optional[int] = Field(default=None, ge=0, le=100)
+    crowdEmergency: Optional[bool] = None
     active: Optional[bool] = None
+
+
+class ApprovePriorityRequest(BaseModel):
+    approved: bool
 
 
 class CreateDepartmentRequest(BaseModel):
