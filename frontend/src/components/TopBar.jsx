@@ -2,7 +2,7 @@ import React from 'react';
 import { Sparkles, Globe, UserCircle2, ShieldCheck, Radio } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 
-export default function TopBar({ onOpenAuth, installPrompt, onInstall, onGoHome }) {
+export default function TopBar({ activeTab, onOpenAuth, installPrompt, onInstall, onGoHome }) {
   const {
     t,
     lang,
@@ -62,19 +62,27 @@ export default function TopBar({ onOpenAuth, installPrompt, onInstall, onGoHome 
 
         {/* Desktop Navigation */}
         <div className="hidden md:flex items-center gap-1 glass-pill rounded-xl p-1">
-          {roles.map((r) => (
-            <button
-              key={r.id}
-              onClick={() => setRole(r.id)}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                role === r.id
-                  ? 'bg-sky-500/15 text-sky-700 border border-sky-500/35 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {r.label}
-            </button>
-          ))}
+          {roles.map((r) => {
+            const isActive =
+              activeTab === 'landing'
+                ? false
+                : ['discover', 'token'].includes(activeTab)
+                ? r.id === 'citizen'
+                : activeTab === r.id || role === r.id;
+            return (
+              <button
+                key={r.id}
+                onClick={() => setRole(r.id)}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                  isActive
+                    ? 'bg-sky-500/15 text-sky-700 border border-sky-500/35 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {r.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Actions: Install, Language, Auth */}

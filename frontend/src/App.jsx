@@ -162,6 +162,7 @@ function AppShell() {
       <AmbientBackground />
       {!isLobbyFullscreen && (
         <TopBar
+          activeTab={activeTab}
           onOpenAuth={() => setAuthOpen(true)}
           installPrompt={installPrompt}
           onInstall={handleInstall}

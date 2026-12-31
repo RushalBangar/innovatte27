@@ -193,9 +193,11 @@ export function connectQueueSocket({ onEvent, onStatus }) {
 
     ws.onclose = () => {
       if (pingTimer) clearInterval(pingTimer);
-      onStatus?.('offline');
       if (!closed) {
+        onStatus?.('connecting');
         reconnectTimer = setTimeout(connect, 2500);
+      } else {
+        onStatus?.('offline');
       }
     };
 

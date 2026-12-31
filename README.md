@@ -50,8 +50,8 @@ flowchart LR
 | **Frontend** | React 18, Vite 6, Tailwind CSS 3, Framer Motion, Leaflet/OpenStreetMap, Recharts, `qrcode.react`, `vite-plugin-pwa` (Workbox `NetworkFirst`), Web Speech API, `@supabase/supabase-js` |
 | **Backend** | Python 3.12, FastAPI, Uvicorn, Pydantic, WebSockets, PyJWT (JWKS verification) |
 | **AI / ML** | NumPy, `scikit-learn` (`RandomForestRegressor`, `LogisticRegression`, `GradientBoostingRegressor`) |
-| **Database & Auth** | Supabase PostgreSQL (Row Level Security) + Supabase Auth (Email & Google OAuth) |
-| **Deployment** | Vercel (frontend), Render (backend), GitHub Actions |
+| **Database & Auth** | Supabase PostgreSQL (Row Level Security) + Supabase Auth (Email & Password) |
+| **Deployment** | Vercel (frontend), Render (backend) |
 
 ---
 
@@ -73,8 +73,8 @@ flowchart LR
 │   ├── .env.example
 │   ├── Dockerfile
 │   ├── requirements.txt
-│   └── supabase_schema.sql
-├── .github/workflows/      # Optional bidirectional repo auto-sync
+│   ├── supabase_schema.sql
+│   └── migrations_v2.sql
 ├── DEPLOYMENT.md           # Full Supabase + Render + Vercel deployment guide
 ├── CONTRIBUTING.md         # Collaboration & workflow guidelines
 ├── render.yaml             # Render Blueprint config

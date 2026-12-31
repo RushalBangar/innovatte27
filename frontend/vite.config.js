@@ -29,8 +29,8 @@ export default defineConfig({
             urlPattern: ({ request }) => request.mode === 'navigate',
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'pages-cache',
-              networkTimeoutSeconds: 3,
+              cacheName: 'pages-cache-v2',
+              networkTimeoutSeconds: 5,
               expiration: {
                 maxEntries: 10,
                 maxAgeSeconds: 60 * 60 * 24,
@@ -38,10 +38,11 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/.*\.(js|css|woff2?)$/i,
+            urlPattern: ({ url }) =>
+              url.origin !== self.location.origin && /\.(js|css|woff2?)$/i.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'assets-cache',
+              cacheName: 'cdn-assets-cache-v2',
               expiration: {
                 maxEntries: 40,
                 maxAgeSeconds: 60 * 60 * 24 * 7,

@@ -4,7 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App.jsx';
 import './index.css';
 
-// Online-first auto-update: immediately activate new releases and check on tab focus
+// Online-first auto-update: immediately activate new releases and reload once on SW update
 const updateSW = registerSW({
   immediate: true,
   onNeedRefresh() {
@@ -19,6 +19,15 @@ const updateSW = registerSW({
     });
   },
 });
+
+if ('serviceWorker' in navigator) {
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+}
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
