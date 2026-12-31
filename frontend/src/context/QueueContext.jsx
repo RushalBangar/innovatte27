@@ -12,26 +12,20 @@ import { isSupabaseConfigured, supabase, getVerifiedProfile } from '../lib/supab
 
 const QueueContext = createContext(null);
 
-const STORAGE_KEY = 'queueless_state_v2';
+const STORAGE_KEY = 'queueless_state_v3';
 
 const INITIAL_CENTRE_ADMINS = [
   {
     id: 'adm-1',
-    name: 'Dr. Meera Rao',
-    email: 'admin@hospital.gov.in',
+    name: 'Rushal Bangar',
+    email: 'rushalbangar19@gmail.com',
     centreId: 'hosp-1',
   },
   {
     id: 'adm-2',
-    name: 'Rajesh Verma',
-    email: 'manager@bank.in',
+    name: 'Abhay Ghotekar',
+    email: 'ghotekarabhay0@gmail.com',
     centreId: 'bank-1',
-  },
-  {
-    id: 'adm-3',
-    name: 'Kavita Joshi',
-    email: 'officer@ration.gov.in',
-    centreId: 'ration-1',
   },
 ];
 
