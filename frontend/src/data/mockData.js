@@ -12,7 +12,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 3.1,
     lat: 20.0148,
     lng: 73.8169,
-    crowdLevel: 'High',
+    crowdLevel: 'Low',
     avgServiceMins: 6,
     walkInQuotaPct: 70,
     departments: [
@@ -23,9 +23,9 @@ export const SERVICE_CENTRES = [
       { id: 'ap-neph', name: 'Nephrology — Dr. Mohan Patel', prefix: 'NEP', avgMins: 8 },
     ],
     counters: [
-      { id: 'AP1', name: 'OPD 1 · Dr. Anil Jadhav (Ortho)', status: 'open', currentToken: 'ORT-014', queueCount: 7, avgMins: 7 },
-      { id: 'AP2', name: 'OPD 2 · Dr. Prashant Patil (Surg)', status: 'open', currentToken: 'SRG-009', queueCount: 4, avgMins: 8 },
-      { id: 'AP3', name: 'OPD 3 · Dr. Nirmal Kolte (Cardio)', status: 'open', currentToken: 'CRD-011', queueCount: 3, avgMins: 9 },
+      { id: 'AP1', name: 'OPD 1 · Dr. Anil Jadhav (Ortho)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 7 },
+      { id: 'AP2', name: 'OPD 2 · Dr. Prashant Patil (Surg)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
+      { id: 'AP3', name: 'OPD 3 · Dr. Nirmal Kolte (Cardio)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 9 },
     ],
   },
   {
@@ -40,7 +40,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 1.8,
     lat: 19.9859,
     lng: 73.7819,
-    crowdLevel: 'High',
+    crowdLevel: 'Low',
     avgServiceMins: 7,
     walkInQuotaPct: 70,
     departments: [
@@ -51,9 +51,9 @@ export const SERVICE_CENTRES = [
       { id: 'km-neph', name: 'Nephrology & Renal Transplant — Dr. Mohan Puna Patel', prefix: 'NEP', avgMins: 9 },
     ],
     counters: [
-      { id: 'KM1', name: 'OPD 1 · Dr. Pramod Shinde (Surg)', status: 'open', currentToken: 'SRG-021', queueCount: 6, avgMins: 8 },
-      { id: 'KM2', name: 'OPD 2 · Dr. Yatindra Dube (Med)', status: 'open', currentToken: 'MED-034', queueCount: 5, avgMins: 6 },
-      { id: 'KM3', name: 'OPD 3 · Dr. Tushar Sankalecha (Gastro)', status: 'open', currentToken: 'GAS-012', queueCount: 3, avgMins: 8 },
+      { id: 'KM1', name: 'OPD 1 · Dr. Pramod Shinde (Surg)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
+      { id: 'KM2', name: 'OPD 2 · Dr. Yatindra Dube (Med)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 6 },
+      { id: 'KM3', name: 'OPD 3 · Dr. Tushar Sankalecha (Gastro)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
     ],
   },
   {
@@ -68,7 +68,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 4.2,
     lat: 19.9698,
     lng: 73.7995,
-    crowdLevel: 'Medium',
+    crowdLevel: 'Low',
     avgServiceMins: 7,
     walkInQuotaPct: 70,
     departments: [
@@ -79,9 +79,9 @@ export const SERVICE_CENTRES = [
       { id: 'am-paed', name: 'Paediatric Surgery — Dr. Babulal Agrawal', prefix: 'PED', avgMins: 7 },
     ],
     counters: [
-      { id: 'AM1', name: 'OPD 1 · Dr. Sudhir Shetkar (Cardio)', status: 'open', currentToken: 'CRD-019', queueCount: 4, avgMins: 8 },
-      { id: 'AM2', name: 'OPD 2 · Dr. Sagar Kakatkar (Ortho)', status: 'open', currentToken: 'ORT-016', queueCount: 3, avgMins: 7 },
-      { id: 'AM3', name: 'OPD 3 · Dr. Sandeep Patil (Gastro)', status: 'open', currentToken: 'GAS-008', queueCount: 2, avgMins: 8 },
+      { id: 'AM1', name: 'OPD 1 · Dr. Sudhir Shetkar (Cardio)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
+      { id: 'AM2', name: 'OPD 2 · Dr. Sagar Kakatkar (Ortho)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 7 },
+      { id: 'AM3', name: 'OPD 3 · Dr. Sandeep Patil (Gastro)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
     ],
   },
   {
@@ -96,7 +96,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 2.3,
     lat: 19.9912,
     lng: 73.7998,
-    crowdLevel: 'High',
+    crowdLevel: 'Low',
     avgServiceMins: 7,
     walkInQuotaPct: 70,
     departments: [
@@ -107,9 +107,9 @@ export const SERVICE_CENTRES = [
       { id: 'sy-pulm', name: 'Pulmonology / Chest Medicine — Dr. Bharat Ravindra Trivedi', prefix: 'PLM', avgMins: 7 },
     ],
     counters: [
-      { id: 'SY1', name: 'OPD 1 · Dr. Ashutosh Sahu (Cardio)', status: 'open', currentToken: 'CRD-027', queueCount: 6, avgMins: 9 },
-      { id: 'SY2', name: 'OPD 2 · Dr. Prakash Patil (Ortho)', status: 'open', currentToken: 'ORT-018', queueCount: 4, avgMins: 7 },
-      { id: 'SY3', name: 'OPD 3 · Dr. Shripal Shah (Neuro)', status: 'open', currentToken: 'NRG-013', queueCount: 3, avgMins: 8 },
+      { id: 'SY1', name: 'OPD 1 · Dr. Ashutosh Sahu (Cardio)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 9 },
+      { id: 'SY2', name: 'OPD 2 · Dr. Prakash Patil (Ortho)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 7 },
+      { id: 'SY3', name: 'OPD 3 · Dr. Shripal Shah (Neuro)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
     ],
   },
   {
@@ -124,7 +124,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 0.9,
     lat: 19.9977,
     lng: 73.7885,
-    crowdLevel: 'Medium',
+    crowdLevel: 'Low',
     avgServiceMins: 6,
     walkInQuotaPct: 70,
     departments: [
@@ -135,9 +135,9 @@ export const SERVICE_CENTRES = [
       { id: 'sr-uro', name: 'Urology — Dr. Amey Patil', prefix: 'URO', avgMins: 7 },
     ],
     counters: [
-      { id: 'SR1', name: 'OPD 1 · Dr. Chetan Jain (Cardio)', status: 'open', currentToken: 'CRD-008', queueCount: 3, avgMins: 8 },
-      { id: 'SR2', name: 'OPD 2 · Dr. Gaurav Gujarathi (Ortho)', status: 'open', currentToken: 'ORT-012', queueCount: 4, avgMins: 6 },
-      { id: 'SR3', name: 'OPD 3 · Dr. Amey Patil (Urology)', status: 'open', currentToken: 'URO-006', queueCount: 2, avgMins: 7 },
+      { id: 'SR1', name: 'OPD 1 · Dr. Chetan Jain (Cardio)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
+      { id: 'SR2', name: 'OPD 2 · Dr. Gaurav Gujarathi (Ortho)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 6 },
+      { id: 'SR3', name: 'OPD 3 · Dr. Amey Patil (Urology)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 7 },
     ],
   },
   {
@@ -152,7 +152,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 2.0,
     lat: 20.0056,
     lng: 73.7646,
-    crowdLevel: 'Medium',
+    crowdLevel: 'Low',
     avgServiceMins: 7,
     walkInQuotaPct: 70,
     departments: [
@@ -163,9 +163,9 @@ export const SERVICE_CENTRES = [
       { id: 'vj-ctvs2', name: 'Cardiothoracic & Vascular Surgery — Dr. Pranav Mali', prefix: 'CV2', avgMins: 9 },
     ],
     counters: [
-      { id: 'VJ1', name: 'OPD 1 · Dr. Vinod Vijan (Cardio)', status: 'open', currentToken: 'CRD-022', queueCount: 5, avgMins: 8 },
-      { id: 'VJ2', name: 'OPD 2 · Dr. Vikrant Vijan (Cardio)', status: 'open', currentToken: 'CR2-015', queueCount: 3, avgMins: 7 },
-      { id: 'VJ3', name: 'OPD 3 · Dr. Srishti Vijan (Eye)', status: 'open', currentToken: 'OPH-010', queueCount: 2, avgMins: 6 },
+      { id: 'VJ1', name: 'OPD 1 · Dr. Vinod Vijan (Cardio)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
+      { id: 'VJ2', name: 'OPD 2 · Dr. Vikrant Vijan (Cardio)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 7 },
+      { id: 'VJ3', name: 'OPD 3 · Dr. Srishti Vijan (Eye)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 6 },
     ],
   },
   {
@@ -191,9 +191,9 @@ export const SERVICE_CENTRES = [
       { id: 'um-cc2', name: 'Critical Care Medicine — Dr. Ankush Deshmukh', prefix: 'CC2', avgMins: 9 },
     ],
     counters: [
-      { id: 'UM1', name: 'OPD 1 · Dr. Abdul Rehman (Physio)', status: 'open', currentToken: 'PHY-004', queueCount: 2, avgMins: 7 },
-      { id: 'UM2', name: 'OPD 2 · Dr. Abhijeet Kharche (GI)', status: 'open', currentToken: 'SRG-007', queueCount: 2, avgMins: 8 },
-      { id: 'UM3', name: 'OPD 3 · Dr. Abhijeet More (Nephro)', status: 'open', currentToken: 'NEP-005', queueCount: 1, avgMins: 8 },
+      { id: 'UM1', name: 'OPD 1 · Dr. Abdul Rehman (Physio)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 7 },
+      { id: 'UM2', name: 'OPD 2 · Dr. Abhijeet Kharche (GI)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
+      { id: 'UM3', name: 'OPD 3 · Dr. Abhijeet More (Nephro)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
     ],
   },
   {
@@ -208,7 +208,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 1.9,
     lat: 19.9882,
     lng: 73.7842,
-    crowdLevel: 'Medium',
+    crowdLevel: 'Low',
     avgServiceMins: 7,
     walkInQuotaPct: 70,
     departments: [
@@ -219,9 +219,9 @@ export const SERVICE_CENTRES = [
       { id: 'sb-med', name: 'General Medicine — Dr. Kirti Hire', prefix: 'MED', avgMins: 5 },
     ],
     counters: [
-      { id: 'SB1', name: 'OPD 1 · Dr. Aniruddha Dharmadhikari', status: 'open', currentToken: 'CRD-017', queueCount: 4, avgMins: 9 },
-      { id: 'SB2', name: 'OPD 2 · Dr. Sumeet Hire (Neuro)', status: 'open', currentToken: 'NSG-009', queueCount: 3, avgMins: 9 },
-      { id: 'SB3', name: 'OPD 3 · Dr. Kirti Hire (Med)', status: 'open', currentToken: 'MED-021', queueCount: 2, avgMins: 5 },
+      { id: 'SB1', name: 'OPD 1 · Dr. Aniruddha Dharmadhikari', status: 'open', currentToken: '-', queueCount: 0, avgMins: 9 },
+      { id: 'SB2', name: 'OPD 2 · Dr. Sumeet Hire (Neuro)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 9 },
+      { id: 'SB3', name: 'OPD 3 · Dr. Kirti Hire (Med)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 5 },
     ],
   },
   {
@@ -247,9 +247,9 @@ export const SERVICE_CENTRES = [
       { id: 'ss-plas', name: 'Plastic Surgery — Dr. Rajendra Dhondge', prefix: 'PLS', avgMins: 8 },
     ],
     counters: [
-      { id: 'SS1', name: 'OPD 1 · Dr. Mohan Patel (Nephro)', status: 'open', currentToken: 'NEP-011', queueCount: 2, avgMins: 8 },
-      { id: 'SS2', name: 'OPD 2 · Dr. Tushar Sanklecha (Gastro)', status: 'open', currentToken: 'GAS-007', queueCount: 2, avgMins: 8 },
-      { id: 'SS3', name: 'OPD 3 · Dr. Rajendra Dhondge (Plastic)', status: 'paused', currentToken: 'PLS-003', queueCount: 1, avgMins: 8 },
+      { id: 'SS1', name: 'OPD 1 · Dr. Mohan Patel (Nephro)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
+      { id: 'SS2', name: 'OPD 2 · Dr. Tushar Sanklecha (Gastro)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
+      { id: 'SS3', name: 'OPD 3 · Dr. Rajendra Dhondge (Plastic)', status: 'paused', currentToken: '-', queueCount: 0, avgMins: 8 },
     ],
   },
   {
@@ -264,7 +264,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 6.1,
     lat: 20.0258,
     lng: 73.8412,
-    crowdLevel: 'High',
+    crowdLevel: 'Low',
     avgServiceMins: 5,
     walkInQuotaPct: 75,
     departments: [
@@ -274,9 +274,9 @@ export const SERVICE_CENTRES = [
       { id: 'vp-anat3', name: 'General OPD — Dr. Rajale Manisha Bhausaheb', prefix: 'OP3', avgMins: 5 },
     ],
     counters: [
-      { id: 'VP1', name: 'Counter 1 · General OPD A', status: 'open', currentToken: 'OPD-042', queueCount: 9, avgMins: 5 },
-      { id: 'VP2', name: 'Counter 2 · General OPD B', status: 'open', currentToken: 'OP2-031', queueCount: 6, avgMins: 5 },
-      { id: 'VP3', name: 'Counter 3 · Admin / Priority', status: 'open', currentToken: 'ADM-012', queueCount: 3, avgMins: 5 },
+      { id: 'VP1', name: 'Counter 1 · General OPD A', status: 'open', currentToken: '-', queueCount: 0, avgMins: 5 },
+      { id: 'VP2', name: 'Counter 2 · General OPD B', status: 'open', currentToken: '-', queueCount: 0, avgMins: 5 },
+      { id: 'VP3', name: 'Counter 3 · Admin / Priority', status: 'open', currentToken: '-', queueCount: 0, avgMins: 5 },
     ],
   },
 
@@ -294,7 +294,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 0.7,
     lat: 19.9998,
     lng: 73.7854,
-    crowdLevel: 'High',
+    crowdLevel: 'Low',
     avgServiceMins: 5,
     walkInQuotaPct: 70,
     departments: [
@@ -303,9 +303,9 @@ export const SERVICE_CENTRES = [
       { id: 'sbi-gov', name: 'Government Banking & Loans', prefix: 'GOV', avgMins: 9 },
     ],
     counters: [
-      { id: 'B1', name: 'Teller 1 · Cash Desk', status: 'open', currentToken: 'BNK-041', queueCount: 7, avgMins: 4 },
-      { id: 'B2', name: 'Teller 2 · KYC / Account', status: 'open', currentToken: 'KYC-019', queueCount: 4, avgMins: 7 },
-      { id: 'B3', name: 'Branch Manager / Loans', status: 'open', currentToken: 'GOV-008', queueCount: 2, avgMins: 9 },
+      { id: 'B1', name: 'Teller 1 · Cash Desk', status: 'open', currentToken: '-', queueCount: 0, avgMins: 4 },
+      { id: 'B2', name: 'Teller 2 · KYC / Account', status: 'open', currentToken: '-', queueCount: 0, avgMins: 7 },
+      { id: 'B3', name: 'Branch Manager / Loans', status: 'open', currentToken: '-', queueCount: 0, avgMins: 9 },
     ],
   },
   {
@@ -321,7 +321,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 0.8,
     lat: 19.9986,
     lng: 73.7894,
-    crowdLevel: 'Medium',
+    crowdLevel: 'Low',
     avgServiceMins: 6,
     walkInQuotaPct: 70,
     departments: [
@@ -330,8 +330,8 @@ export const SERVICE_CENTRES = [
       { id: 'bom-gov', name: 'Government Schemes Desk', prefix: 'SCH', avgMins: 7 },
     ],
     counters: [
-      { id: 'BM1', name: 'Counter 1 · Cash Desk', status: 'open', currentToken: 'BOM-028', queueCount: 4, avgMins: 5 },
-      { id: 'BM2', name: 'Counter 2 · Loans & MSME', status: 'open', currentToken: 'LON-011', queueCount: 3, avgMins: 9 },
+      { id: 'BM1', name: 'Counter 1 · Cash Desk', status: 'open', currentToken: '-', queueCount: 0, avgMins: 5 },
+      { id: 'BM2', name: 'Counter 2 · Loans & MSME', status: 'open', currentToken: '-', queueCount: 0, avgMins: 9 },
     ],
   },
   {
@@ -347,7 +347,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 2.1,
     lat: 20.0049,
     lng: 73.7689,
-    crowdLevel: 'Medium',
+    crowdLevel: 'Low',
     avgServiceMins: 5,
     walkInQuotaPct: 60,
     departments: [
@@ -356,8 +356,8 @@ export const SERVICE_CENTRES = [
       { id: 'hd-loan', name: 'Business & Personal Loans', prefix: 'LON', avgMins: 9 },
     ],
     counters: [
-      { id: 'HD1', name: 'Teller 1 · Cash & UPI', status: 'open', currentToken: 'HDF-018', queueCount: 4, avgMins: 4 },
-      { id: 'HD2', name: 'Desk 2 · Accounts & FD', status: 'open', currentToken: 'ACC-009', queueCount: 2, avgMins: 7 },
+      { id: 'HD1', name: 'Teller 1 · Cash & UPI', status: 'open', currentToken: '-', queueCount: 0, avgMins: 4 },
+      { id: 'HD2', name: 'Desk 2 · Accounts & FD', status: 'open', currentToken: '-', queueCount: 0, avgMins: 7 },
     ],
   },
   {
@@ -373,7 +373,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 1.4,
     lat: 20.0024,
     lng: 73.7768,
-    crowdLevel: 'Medium',
+    crowdLevel: 'Low',
     avgServiceMins: 5,
     walkInQuotaPct: 60,
     departments: [
@@ -382,8 +382,8 @@ export const SERVICE_CENTRES = [
       { id: 'ic-acc', name: 'Savings / Current Accounts', prefix: 'ACC', avgMins: 7 },
     ],
     counters: [
-      { id: 'IC1', name: 'Teller 1 · Cash / RTGS', status: 'open', currentToken: 'ICI-032', queueCount: 3, avgMins: 4 },
-      { id: 'IC2', name: 'Desk 2 · Demat & Gold Loan', status: 'open', currentToken: 'GLD-007', queueCount: 2, avgMins: 8 },
+      { id: 'IC1', name: 'Teller 1 · Cash / RTGS', status: 'open', currentToken: '-', queueCount: 0, avgMins: 4 },
+      { id: 'IC2', name: 'Desk 2 · Demat & Gold Loan', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
     ],
   },
   {
@@ -408,8 +408,8 @@ export const SERVICE_CENTRES = [
       { id: 'ax-loan', name: 'SME & Home Loans', prefix: 'LON', avgMins: 9 },
     ],
     counters: [
-      { id: 'AX1', name: 'Teller 1 · Cash Desk', status: 'open', currentToken: 'AXS-014', queueCount: 2, avgMins: 4 },
-      { id: 'AX2', name: 'Desk 2 · Forex & Loans', status: 'open', currentToken: 'FRX-005', queueCount: 1, avgMins: 8 },
+      { id: 'AX1', name: 'Teller 1 · Cash Desk', status: 'open', currentToken: '-', queueCount: 0, avgMins: 4 },
+      { id: 'AX2', name: 'Desk 2 · Forex & Loans', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
     ],
   },
   {
@@ -425,7 +425,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 1.2,
     lat: 20.0046,
     lng: 73.7867,
-    crowdLevel: 'Medium',
+    crowdLevel: 'Low',
     avgServiceMins: 6,
     walkInQuotaPct: 70,
     departments: [
@@ -434,8 +434,8 @@ export const SERVICE_CENTRES = [
       { id: 'cn-kyc', name: 'KYC & Cards Desk', prefix: 'KYC', avgMins: 7 },
     ],
     counters: [
-      { id: 'CN1', name: 'Teller 1 · Cash Desk', status: 'open', currentToken: 'CNR-021', queueCount: 4, avgMins: 5 },
-      { id: 'CN2', name: 'Desk 2 · Agri & KYC', status: 'open', currentToken: 'AGR-008', queueCount: 2, avgMins: 8 },
+      { id: 'CN1', name: 'Teller 1 · Cash Desk', status: 'open', currentToken: '-', queueCount: 0, avgMins: 5 },
+      { id: 'CN2', name: 'Desk 2 · Agri & KYC', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
     ],
   },
   {
@@ -460,8 +460,8 @@ export const SERVICE_CENTRES = [
       { id: 'ub-acc', name: 'Accounts & Debit Cards', prefix: 'ACC', avgMins: 7 },
     ],
     counters: [
-      { id: 'UB1', name: 'Teller 1 · Cash Desk', status: 'open', currentToken: 'UBI-012', queueCount: 2, avgMins: 5 },
-      { id: 'UB2', name: 'Desk 2 · Accounts / Loans', status: 'open', currentToken: 'LON-006', queueCount: 2, avgMins: 8 },
+      { id: 'UB1', name: 'Teller 1 · Cash Desk', status: 'open', currentToken: '-', queueCount: 0, avgMins: 5 },
+      { id: 'UB2', name: 'Desk 2 · Accounts / Loans', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
     ],
   },
   {
@@ -477,7 +477,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 1.9,
     lat: 20.0014,
     lng: 73.7675,
-    crowdLevel: 'Medium',
+    crowdLevel: 'Low',
     avgServiceMins: 6,
     walkInQuotaPct: 70,
     departments: [
@@ -486,8 +486,8 @@ export const SERVICE_CENTRES = [
       { id: 'pn-kyc', name: 'KYC & Locker Services', prefix: 'KYC', avgMins: 7 },
     ],
     counters: [
-      { id: 'PN1', name: 'Teller 1 · Cash & FD', status: 'open', currentToken: 'PNB-019', queueCount: 4, avgMins: 5 },
-      { id: 'PN2', name: 'Desk 2 · MSME & KYC', status: 'open', currentToken: 'KYC-007', queueCount: 2, avgMins: 7 },
+      { id: 'PN1', name: 'Teller 1 · Cash & FD', status: 'open', currentToken: '-', queueCount: 0, avgMins: 5 },
+      { id: 'PN2', name: 'Desk 2 · MSME & KYC', status: 'open', currentToken: '-', queueCount: 0, avgMins: 7 },
     ],
   },
   {
@@ -503,7 +503,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 0.9,
     lat: 19.9991,
     lng: 73.7908,
-    crowdLevel: 'Medium',
+    crowdLevel: 'Low',
     avgServiceMins: 6,
     walkInQuotaPct: 70,
     departments: [
@@ -512,8 +512,8 @@ export const SERVICE_CENTRES = [
       { id: 'bb-gov', name: 'Government Schemes Desk', prefix: 'GOV', avgMins: 7 },
     ],
     counters: [
-      { id: 'BB1', name: 'Teller 1 · Cash Desk', status: 'open', currentToken: 'BOB-025', queueCount: 4, avgMins: 5 },
-      { id: 'BB2', name: 'Desk 2 · Loans & Schemes', status: 'open', currentToken: 'LON-010', queueCount: 3, avgMins: 8 },
+      { id: 'BB1', name: 'Teller 1 · Cash Desk', status: 'open', currentToken: '-', queueCount: 0, avgMins: 5 },
+      { id: 'BB2', name: 'Desk 2 · Loans & Schemes', status: 'open', currentToken: '-', queueCount: 0, avgMins: 8 },
     ],
   },
   {
@@ -538,8 +538,8 @@ export const SERVICE_CENTRES = [
       { id: 'id-loan', name: 'Retail & SME Loans', prefix: 'LON', avgMins: 9 },
     ],
     counters: [
-      { id: 'ID1', name: 'Teller 1 · Cash Desk', status: 'open', currentToken: 'IDB-015', queueCount: 2, avgMins: 4 },
-      { id: 'ID2', name: 'Desk 2 · FD & Loans', status: 'open', currentToken: 'DEP-006', queueCount: 1, avgMins: 7 },
+      { id: 'ID1', name: 'Teller 1 · Cash Desk', status: 'open', currentToken: '-', queueCount: 0, avgMins: 4 },
+      { id: 'ID2', name: 'Desk 2 · FD & Loans', status: 'open', currentToken: '-', queueCount: 0, avgMins: 7 },
     ],
   },
 
@@ -552,7 +552,7 @@ export const SERVICE_CENTRES = [
     distanceKm: 1.6,
     lat: 20.0085,
     lng: 73.7965,
-    crowdLevel: 'High',
+    crowdLevel: 'Low',
     avgServiceMins: 4,
     walkInQuotaPct: 80,
     departments: [
@@ -560,8 +560,8 @@ export const SERVICE_CENTRES = [
       { id: 'ekyc', name: 'Ration Card e-KYC', prefix: 'RKY', avgMins: 6 },
     ],
     counters: [
-      { id: 'R1', name: 'Window 1 (e-POS)', status: 'open', currentToken: 'RSN-082', queueCount: 8, avgMins: 4 },
-      { id: 'R2', name: 'Window 2 (Priority)', status: 'open', currentToken: 'RSN-079', queueCount: 3, avgMins: 3.5 },
+      { id: 'R1', name: 'Window 1 (e-POS)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 4 },
+      { id: 'R2', name: 'Window 2 (Priority)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 3.5 },
     ],
   },
   {
@@ -580,91 +580,13 @@ export const SERVICE_CENTRES = [
       { id: 'doc', name: 'Document Verification', prefix: 'DOC', avgMins: 6 },
     ],
     counters: [
-      { id: 'G1', name: 'Desk 1 (Biometrics)', status: 'open', currentToken: 'RTO-024', queueCount: 2, avgMins: 6.5 },
-      { id: 'G2', name: 'Desk 2 (Documents)', status: 'open', currentToken: 'DOC-011', queueCount: 3, avgMins: 6 },
+      { id: 'G1', name: 'Desk 1 (Biometrics)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 6.5 },
+      { id: 'G2', name: 'Desk 2 (Documents)', status: 'open', currentToken: '-', queueCount: 0, avgMins: 6 },
     ],
   },
 ];
 
-export const INITIAL_QUEUE_TOKENS = [
-  {
-    id: 't-101',
-    tokenNumber: 'ORT-015',
-    centreId: 'hosp-1',
-    centreName: 'Apollo Hospitals Nashik',
-    department: 'Orthopaedics — Dr. Anil Pradeep Jadhav',
-    counterId: 'AP1',
-    visitorName: 'Ramesh Kulkarni',
-    priority: 'elderly',
-    priorityStatus: 'pending',
-    checkedIn: true,
-    checkInBeforeAhead: 10,
-    status: 'waiting',
-    noShowRisk: 0.08,
-    bookedAt: '09:12 AM',
-    missedCount: 0,
-  },
-  {
-    id: 't-102',
-    tokenNumber: 'SRG-010',
-    centreId: 'hosp-1',
-    centreName: 'Apollo Hospitals Nashik',
-    department: 'General Surgery — Dr. Prashant Patil',
-    counterId: 'AP2',
-    visitorName: 'Sneha Patil',
-    priority: 'standard',
-    priorityStatus: 'none',
-    checkedIn: false,
-    checkInBeforeAhead: 10,
-    status: 'waiting',
-    noShowRisk: 0.14,
-    bookedAt: '09:15 AM',
-    missedCount: 0,
-  },
-  {
-    id: 't-103',
-    tokenNumber: 'CRD-012',
-    centreId: 'hosp-1',
-    centreName: 'Apollo Hospitals Nashik',
-    department: 'Cardiology — Dr. Nirmal Kolte',
-    counterId: 'AP3',
-    visitorName: 'Arjun Verma',
-    priority: 'pwd',
-    priorityStatus: 'approved',
-    checkedIn: true,
-    checkInBeforeAhead: 10,
-    status: 'waiting',
-    noShowRisk: 0.05,
-    bookedAt: '09:18 AM',
-    missedCount: 0,
-  },
-  {
-    id: 't-104',
-    tokenNumber: 'RSN-083',
-    centreId: 'ration-1',
-    centreName: 'Janata Ration Distribution Kendra',
-    department: 'Monthly Grain Distribution',
-    counterId: 'R1',
-    visitorName: 'Sunita Devi',
-    priority: 'elderly',
-    status: 'waiting',
-    noShowRisk: 0.04,
-    bookedAt: '09:20 AM',
-  },
-  {
-    id: 't-105',
-    tokenNumber: 'BNK-042',
-    centreId: 'bank-1',
-    centreName: 'State Bank of India (SBI) — Treasury Branch',
-    department: 'Cash Deposit & Withdrawal',
-    counterId: 'B1',
-    visitorName: 'Vikram Joshi',
-    priority: 'standard',
-    status: 'waiting',
-    noShowRisk: 0.21,
-    bookedAt: '09:24 AM',
-  },
-];
+export const INITIAL_QUEUE_TOKENS = [];
 
 export const PEAK_HOUR_FORECAST = [
   { hour: '8 AM', hospital: 38, bank: 15, ration: 55, label: 'Low' },

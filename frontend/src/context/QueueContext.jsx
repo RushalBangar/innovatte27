@@ -12,7 +12,7 @@ import { isSupabaseConfigured, supabase, getVerifiedProfile } from '../lib/supab
 
 const QueueContext = createContext(null);
 
-const STORAGE_KEY = 'queueless_state_v3';
+const STORAGE_KEY = 'queueless_state_v4';
 
 const INITIAL_CENTRE_ADMINS = [
   {
@@ -97,17 +97,7 @@ export function QueueProvider({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(!isSupabaseConfigured);
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [toasts, setToasts] = useState([]);
-  const [smsLog, setSmsLog] = useState(
-    saved?.smsLog || [
-      {
-        id: 'sms-1',
-        time: '09:12 AM',
-        to: 'Ramesh Kulkarni',
-        message:
-          'QueueLess: Token OPD-017 confirmed at District Civil Hospital (Counter C2). Est. wait: 16-21 mins.',
-      },
-    ]
-  );
+  const [smsLog, setSmsLog] = useState(saved?.smsLog || []);
 
   // Persist state in localStorage
   useEffect(() => {
@@ -258,6 +248,8 @@ export function QueueProvider({ children }) {
         const payload = msg.payload || {};
         switch (msg.type) {
           case 'snapshot':
+            backendOnlineRef.current = true;
+            setConnectionStatus('live');
             if (payload.centres) setCentres(payload.centres);
             if (payload.tokens) setTokens(payload.tokens);
             if (payload.smsLog) setSmsLog(payload.smsLog);
@@ -268,6 +260,7 @@ export function QueueProvider({ children }) {
             if (payload.centres) setCentres(payload.centres);
             break;
           case 'tokens_updated':
+            if (payload.centres) setCentres(payload.centres);
             if (payload.tokens) setTokens(payload.tokens);
             break;
           case 'token_booked':

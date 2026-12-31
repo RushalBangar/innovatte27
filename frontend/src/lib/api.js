@@ -160,22 +160,41 @@ export function connectQueueSocket({ onEvent, onStatus }) {
   let ws = null;
   let closed = false;
   let reconnectTimer = null;
-  let connectTimeoutTimer = null;
+  let statusFallbackTimer = null;
+  let hardTimeoutTimer = null;
   let pingTimer = null;
+  let attempts = 0;
 
   const clearTimers = () => {
     if (pingTimer) {
       clearInterval(pingTimer);
       pingTimer = null;
     }
-    if (connectTimeoutTimer) {
-      clearTimeout(connectTimeoutTimer);
-      connectTimeoutTimer = null;
+    if (statusFallbackTimer) {
+      clearTimeout(statusFallbackTimer);
+      statusFallbackTimer = null;
     }
+    if (hardTimeoutTimer) {
+      clearTimeout(hardTimeoutTimer);
+      hardTimeoutTimer = null;
+    }
+  };
+
+  const scheduleReconnect = () => {
+    if (closed || reconnectTimer) return;
+    const delay = Math.min(8000, 2000 * Math.pow(1.4, attempts));
+    attempts += 1;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      connect(false);
+    }, delay);
   };
 
   const connect = (isInitial = false) => {
     if (closed) return;
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
     if (isInitial) {
       onStatus?.('connecting');
     }
@@ -183,30 +202,36 @@ export function connectQueueSocket({ onEvent, onStatus }) {
       ws = new WebSocket(`${WS_BASE_URL}/ws/queue`);
     } catch {
       onStatus?.('offline');
-      reconnectTimer = setTimeout(() => connect(false), 4000);
+      scheduleReconnect();
       return;
     }
 
-    // Never leave the UI stuck in CONNECTING for more than 4.5s
-    connectTimeoutTimer = setTimeout(() => {
+    // Flip badge out of stuck CONNECTING after 5s, but do NOT kill a warming Render socket until 20s
+    statusFallbackTimer = setTimeout(() => {
       if (ws && ws.readyState !== WebSocket.OPEN) {
         onStatus?.('offline');
+      }
+    }, 5000);
+
+    hardTimeoutTimer = setTimeout(() => {
+      if (ws && ws.readyState !== WebSocket.OPEN) {
         try {
           ws.close();
         } catch {
           // ignore close error
         }
       }
-    }, 4500);
+    }, 20000);
 
     ws.onopen = () => {
       clearTimers();
+      attempts = 0;
       onStatus?.('live');
       pingTimer = setInterval(() => {
         if (ws && ws.readyState === WebSocket.OPEN) {
           ws.send('ping');
         }
-      }, 25000);
+      }, 20000);
     };
 
     ws.onmessage = (evt) => {
@@ -221,29 +246,42 @@ export function connectQueueSocket({ onEvent, onStatus }) {
 
     ws.onclose = () => {
       clearTimers();
+      ws = null;
       onStatus?.('offline');
-      if (!closed) {
-        reconnectTimer = setTimeout(() => connect(false), 4000);
-      }
+      scheduleReconnect();
     };
 
     ws.onerror = () => {
-      clearTimers();
-      onStatus?.('offline');
-      try {
-        ws?.close();
-      } catch {
-        // ignore close error
-      }
+      // onclose will handle cleanup and reconnect
     };
   };
 
+  const onVisibility = () => {
+    if (document.visibilityState === 'visible' && !closed) {
+      if (!ws || ws.readyState === WebSocket.CLOSED) {
+        attempts = 0;
+        connect(false);
+      }
+    }
+  };
+
+  const onOnline = () => {
+    if (!closed && (!ws || ws.readyState === WebSocket.CLOSED)) {
+      attempts = 0;
+      connect(false);
+    }
+  };
+
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('online', onOnline);
   connect(true);
 
   return () => {
     closed = true;
     clearTimers();
     if (reconnectTimer) clearTimeout(reconnectTimer);
+    document.removeEventListener('visibilitychange', onVisibility);
+    window.removeEventListener('online', onOnline);
     try {
       ws?.close();
     } catch {

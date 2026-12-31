@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -428,12 +429,16 @@ async def analytics():
 async def queue_websocket(websocket: WebSocket):
     await ws_manager.connect(websocket)
     try:
+        centres_data, tokens_data = await asyncio.gather(
+            asyncio.to_thread(repo.get_centres),
+            asyncio.to_thread(repo.get_tokens),
+        )
         await websocket.send_json(
             {
                 "type": "snapshot",
                 "payload": {
-                    "centres": repo.get_centres(),
-                    "tokens": repo.get_tokens(),
+                    "centres": centres_data,
+                    "tokens": tokens_data,
                     "dbMode": repo.mode,
                     "authMode": get_auth_mode(),
                 },

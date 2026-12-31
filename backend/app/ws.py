@@ -13,7 +13,8 @@ class ConnectionManager:
 
     async def connect(self, websocket: WebSocket) -> None:
         await websocket.accept()
-        self.active.append(websocket)
+        if websocket not in self.active:
+            self.active.append(websocket)
         logger.info("WebSocket connected (%d active)", len(self.active))
 
     def disconnect(self, websocket: WebSocket) -> None:
@@ -24,9 +25,9 @@ class ConnectionManager:
     async def broadcast(self, event_type: str, payload: dict[str, Any]) -> None:
         if not self.active:
             return
-        message = json.dumps({"type": event_type, "payload": payload})
+        message = json.dumps({"type": event_type, "payload": payload}, default=str)
         stale: list[WebSocket] = []
-        for ws in self.active:
+        for ws in list(self.active):
             try:
                 await ws.send_text(message)
             except Exception:
