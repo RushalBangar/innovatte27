@@ -18,33 +18,9 @@ import {
   isSupabaseConfigured,
   signInWithEmail,
   signUpWithEmail,
-  signInWithGoogle,
   signOutSupabase,
 } from '../lib/supabase';
 import { api } from '../lib/api';
-
-function GoogleGIcon() {
-  return (
-    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.88z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.88-3.01c-1.07.72-2.45 1.15-4.05 1.15-3.12 0-5.77-2.11-6.72-4.96H1.27v3.11A12 12 0 0 0 12 24z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.27A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.38-2.27V6.62H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4.01-3.11z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4.01 3.11c.95-2.85 3.6-4.96 6.72-4.96z"
-      />
-    </svg>
-  );
-}
 
 export default function AuthModal({ open, onClose }) {
   const {
@@ -115,26 +91,6 @@ export default function AuthModal({ open, onClose }) {
     } catch (err) {
       pushToast('Authentication Failed', err.message, 'warning');
     } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = async () => {
-    if (!isSupabaseConfigured) {
-      handleRoleSignIn('Aarav Sharma', 'aarav.sharma@queueless.in', 'citizen');
-      pushToast(
-        'Demo Profile Active',
-        'Add VITE_SUPABASE_* values to enable real Supabase OAuth.',
-        'info'
-      );
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      pushToast('Google Sign-In Failed', err.message, 'warning');
       setLoading(false);
     }
   };
@@ -344,26 +300,6 @@ export default function AuthModal({ open, onClose }) {
                   {!loading && <ArrowRight className="w-3.5 h-3.5" />}
                 </button>
               </form>
-            )}
-
-            {/* Divider */}
-            <div className="relative flex items-center">
-              <div className="flex-1 border-t border-slate-200/80" />
-              <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                or
-              </span>
-              <div className="flex-1 border-t border-slate-200/80" />
-            </div>
-
-            {isSupabaseConfigured && (
-              <button
-                onClick={handleGoogleSignIn}
-                disabled={loading}
-                className="w-full py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-2.5 disabled:opacity-60 transition shadow-sm"
-              >
-                <GoogleGIcon />
-                {loading ? 'Signing in...' : 'Continue with Google'}
-              </button>
             )}
 
             {isSupabaseConfigured && isAuthenticated && (
