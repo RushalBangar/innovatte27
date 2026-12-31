@@ -8,19 +8,28 @@ import { tr } from '../data/translations';
 export default function BookTokenModal({ centre, onClose, onBooked }) {
   const { t, lang, user, bookToken } = useQueue();
   const unitMin = lang === 'en' ? 'm' : 'मि.';
-  const [departmentId, setDepartmentId] = useState(centre?.departments[0]?.id || '');
+  const firstAvailableId = (c) =>
+    c?.departments?.find((d) => d.available !== false)?.id ||
+    c?.departments?.[0]?.id ||
+    '';
+
+  const [departmentId, setDepartmentId] = useState(firstAvailableId(centre));
   const [priority, setPriority] = useState('standard');
   const [visitorName, setVisitorName] = useState(user.name === 'Guest Citizen' ? '' : user.name);
 
   useEffect(() => {
     if (centre) {
-      setDepartmentId(centre.departments[0]?.id || '');
+      setDepartmentId(firstAvailableId(centre));
       setPriority('standard');
       setVisitorName(user.name && user.name !== 'Guest Citizen' ? user.name : '');
     }
   }, [centre?.id, user.name]);
 
   if (!centre) return null;
+
+  const selectedDept = centre.departments.find((d) => d.id === departmentId);
+  const selectedUnavailable = selectedDept && selectedDept.available === false;
+  const anyAvailable = centre.departments.some((d) => d.available !== false);
 
   const ai = predictWaitAndCounter(centre, priority);
 
@@ -32,6 +41,7 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
 
   const handleConfirm = async (e) => {
     e.preventDefault();
+    if (selectedUnavailable || !anyAvailable) return;
     const created = await bookToken({
       centreId: centre.id,
       departmentId,
@@ -100,22 +110,48 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
                 {t.selectService}
               </label>
               <div className="grid grid-cols-1 gap-2">
-                {centre.departments.map((dept) => (
-                  <button
-                    key={dept.id}
-                    type="button"
-                    onClick={() => setDepartmentId(dept.id)}
-                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-left text-sm transition ${
-                      departmentId === dept.id
-                        ? 'bg-sky-500/15 border-sky-500/50 text-slate-900'
-                        : 'bg-white/60 border-slate-200/80 text-slate-700 hover:bg-white'
-                    }`}
-                  >
-                    <span className="font-semibold">{tr(dept.name, lang)}</span>
-                    <span className="text-xs text-slate-500">~{dept.avgMins}{unitMin}</span>
-                  </button>
-                ))}
+                {centre.departments.map((dept) => {
+                  const isAvailable = dept.available !== false;
+                  return (
+                    <button
+                      key={dept.id}
+                      type="button"
+                      onClick={() => setDepartmentId(dept.id)}
+                      className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-left text-sm transition ${
+                        !isAvailable
+                          ? departmentId === dept.id
+                            ? 'bg-rose-500/15 border-rose-500/50 text-rose-900'
+                            : 'bg-rose-50/60 border-rose-200/80 text-slate-500'
+                          : departmentId === dept.id
+                          ? 'bg-sky-500/15 border-sky-500/50 text-slate-900'
+                          : 'bg-white/60 border-slate-200/80 text-slate-700 hover:bg-white'
+                      }`}
+                    >
+                      <span className={`font-semibold leading-tight ${!isAvailable ? 'line-through decoration-rose-400' : ''}`}>
+                        {tr(dept.name, lang)}
+                      </span>
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        {!isAvailable && (
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 border border-rose-500/30">
+                            Unavailable
+                          </span>
+                        )}
+                        <span className="text-xs text-slate-500">~{dept.avgMins}{unitMin}</span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
+              {(selectedUnavailable || !anyAvailable) && (
+                <div className="mt-2 rounded-xl bg-rose-500/12 border border-rose-500/35 px-3 py-2 text-[11px] text-rose-800 flex items-start gap-2 font-medium">
+                  <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+                  <span>
+                    {!anyAvailable
+                      ? 'All doctors / services at this centre are currently marked unavailable by the centre admin. Please check back later or choose another centre.'
+                      : 'This doctor / service is currently unavailable (marked by the centre admin). Please select another available option to book a token.'}
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Casualty / Emergency Safety Notice */}
@@ -180,10 +216,13 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500 text-white font-extrabold text-sm shadow-md shadow-sky-500/25 hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2"
+              disabled={Boolean(selectedUnavailable || !anyAvailable)}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500 text-white font-extrabold text-sm shadow-md shadow-sky-500/25 hover:brightness-110 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed transition flex items-center justify-center gap-2"
             >
               <CheckCircle2 className="w-4 h-4" />
-              {t.bookToken}
+              {selectedUnavailable || !anyAvailable
+                ? 'Doctor / Service Unavailable'
+                : t.bookToken}
             </button>
           </form>
         </motion.div>

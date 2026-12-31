@@ -12,6 +12,7 @@ class DepartmentSchema(BaseModel):
     name: str
     prefix: str
     avgMins: float
+    available: bool = True
 
 
 class CounterSchema(BaseModel):
@@ -135,6 +136,7 @@ class CreateDepartmentRequest(BaseModel):
 class UpdateDepartmentRequest(BaseModel):
     name: Optional[str] = None
     avgMins: Optional[float] = None
+    available: Optional[bool] = None
 
 
 class CreateCounterRequest(BaseModel):

@@ -80,6 +80,7 @@ class QueueRepository:
                         "name": d["name"],
                         "prefix": d["prefix"],
                         "avgMins": float(d["avg_mins"]),
+                        "available": d.get("available", True) is not False,
                     }
                 )
 
@@ -220,6 +221,10 @@ class QueueRepository:
             (d for d in centre["departments"] if d["id"] == department_id),
             centre["departments"][0],
         )
+        if dept.get("available", True) is False:
+            raise ValueError(
+                f"'{dept['name']}' is currently unavailable. Please choose another available doctor or service."
+            )
 
         ai = ml_engine.predict_wait_and_counter(
             centre, priority=priority, is_walk_in=is_walk_in
@@ -664,7 +669,7 @@ class QueueRepository:
     def add_department(self, centre_id: str, name: str, prefix: str, avg_mins: float) -> Optional[dict[str, Any]]:
         dept_id = f"dept-{int(time.time() * 1000)}"
         clean_prefix = (prefix or name[:3]).upper()[:4]
-        new_dept = {"id": dept_id, "name": name.strip(), "prefix": clean_prefix, "avgMins": float(avg_mins)}
+        new_dept = {"id": dept_id, "name": name.strip(), "prefix": clean_prefix, "avgMins": float(avg_mins), "available": True}
         if self.mode == "supabase" and self.client:
             self.client.table("departments").insert(
                 {"id": dept_id, "centre_id": centre_id, "name": new_dept["name"], "prefix": clean_prefix, "avg_mins": float(avg_mins)}
@@ -683,6 +688,8 @@ class QueueRepository:
                 db_updates["name"] = updates["name"]
             if "avgMins" in updates:
                 db_updates["avg_mins"] = float(updates["avgMins"])
+            if "available" in updates:
+                db_updates["available"] = bool(updates["available"])
             if db_updates:
                 self.client.table("departments").update(db_updates).eq("id", dept_id).eq("centre_id", centre_id).execute()
             return {"centres": self.get_centres()}

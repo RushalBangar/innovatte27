@@ -283,7 +283,9 @@ async def book_token(req: BookTokenRequest, user: dict = Depends(verify_guest_or
             user_uid=user.get("uid"),
         )
     except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+        msg = str(exc)
+        code = 409 if "unavailable" in msg.lower() else 404
+        raise HTTPException(status_code=code, detail=msg)
 
     await ws_manager.broadcast(
         "token_booked",
@@ -391,7 +393,9 @@ async def advance_counter(
     try:
         result = repo.advance_counter(centre_id, counter_id, outcome=req.outcome)
     except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+        msg = str(exc)
+        code = 409 if "unavailable" in msg.lower() else 404
+        raise HTTPException(status_code=code, detail=msg)
 
     await ws_manager.broadcast("counter_advanced", result)
     return result
@@ -407,7 +411,9 @@ async def toggle_counter(
     try:
         result = repo.toggle_counter_status(centre_id, counter_id)
     except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+        msg = str(exc)
+        code = 409 if "unavailable" in msg.lower() else 404
+        raise HTTPException(status_code=code, detail=msg)
 
     await ws_manager.broadcast("counter_toggled", result)
     return result

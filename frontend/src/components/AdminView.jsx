@@ -301,10 +301,15 @@ export default function AdminView() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {centre.departments.map((dept) => {
             const isEditing = editingDeptId === dept.id;
+            const isAvailable = dept.available !== false;
             return (
               <div
                 key={dept.id}
-                className="rounded-2xl bg-white/70 border border-slate-200/80 p-3"
+                className={`rounded-2xl border p-3 transition ${
+                  isAvailable
+                    ? 'bg-white/70 border-slate-200/80'
+                    : 'bg-rose-50/75 border-rose-200'
+                }`}
               >
                 {isEditing ? (
                   <div className="space-y-2">
@@ -344,31 +349,48 @@ export default function AdminView() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 truncate">{dept.name}</p>
-                      <p className="text-[11px] text-slate-500">
-                        Prefix: <strong>{dept.prefix}</strong> · ~{dept.avgMins}m/visitor
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        onClick={() => startEditDept(dept)}
-                        className="p-1.5 rounded-lg bg-sky-500/10 text-sky-700 hover:bg-sky-500/20"
-                        title="Edit service"
-                      >
-                        <Pencil className="w-3 h-3" />
-                      </button>
-                      {centre.departments.length > 1 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900 truncate">{dept.name}</p>
+                        <p className="text-[11px] text-slate-500">
+                          Prefix: <strong>{dept.prefix}</strong> · ~{dept.avgMins}m/visitor
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
-                          onClick={() => deleteDepartmentFromCentre(centre.id, dept.id)}
-                          className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 hover:bg-rose-500/20"
-                          title="Delete service"
+                          onClick={() => startEditDept(dept)}
+                          className="p-1.5 rounded-lg bg-sky-500/10 text-sky-700 hover:bg-sky-500/20"
+                          title="Edit service"
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <Pencil className="w-3 h-3" />
                         </button>
-                      )}
+                        {centre.departments.length > 1 && (
+                          <button
+                            onClick={() => deleteDepartmentFromCentre(centre.id, dept.id)}
+                            className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 hover:bg-rose-500/20"
+                            title="Delete service"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateDepartmentInCentre(centre.id, dept.id, {
+                          available: !isAvailable,
+                        })
+                      }
+                      className={`w-full py-1.5 px-2.5 rounded-xl text-[11px] font-bold border transition ${
+                        isAvailable
+                          ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-700 hover:bg-emerald-500/20'
+                          : 'bg-rose-500/15 border-rose-500/35 text-rose-700 hover:bg-rose-500/25'
+                      }`}
+                    >
+                      {isAvailable ? '● Available (Tap to mark Unavailable)' : '✕ Unavailable (Tap to mark Available)'}
+                    </button>
                   </div>
                 )}
               </div>

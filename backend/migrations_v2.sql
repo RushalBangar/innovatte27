@@ -25,3 +25,7 @@ alter table public.queue_tokens add constraint queue_tokens_priority_check
 
 -- Ensure walk-in tokens are marked checked_in
 update public.queue_tokens set checked_in = true where is_walk_in = true and checked_in = false;
+
+-- Doctor / Service availability flag managed by Centre Admin
+ALTER TABLE public.departments
+  ADD COLUMN IF NOT EXISTS available boolean NOT NULL DEFAULT true;
