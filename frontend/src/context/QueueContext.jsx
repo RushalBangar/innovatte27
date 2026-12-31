@@ -12,7 +12,7 @@ import { isSupabaseConfigured, supabase, getVerifiedProfile } from '../lib/supab
 
 const QueueContext = createContext(null);
 
-const STORAGE_KEY = 'queueless_state_v1';
+const STORAGE_KEY = 'queueless_state_v2';
 
 const INITIAL_CENTRE_ADMINS = [
   {
