@@ -29,7 +29,12 @@ import { tr } from '../data/translations';
 
 const MAP_LABELS = {
   en: {
-    searchPlaceholder: 'Search centre or start place...',
+    searchExplore: 'Search place or centre on map...',
+    searchSource: 'Search starting point (Source)...',
+    searchDest: 'Search destination (place or centre)...',
+    modeExplore: 'Search Only',
+    modeSource: 'Source',
+    modeDest: 'Destination',
     from: 'From',
     to: 'To',
     selectDest: 'Select destination',
@@ -47,7 +52,9 @@ const MAP_LABELS = {
     geoError: 'Location permission denied or unavailable.',
     geoUnsupported: 'Geolocation is not supported on this device.',
     noSteps: 'Follow the highlighted route on the map.',
-    setAsStart: 'Set as Start',
+    setAsStart: 'Start',
+    setAsDest: 'Dest',
+    viewOnMap: 'View',
     centresHeading: 'Service Centres',
     placesHeading: 'Places (OpenStreetMap)',
     min: 'min',
@@ -55,10 +62,15 @@ const MAP_LABELS = {
     steps: 'Turn-by-turn steps',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
-    pickStartHint: 'Tap GPS or search a start place to draw a route.',
+    pickStartHint: 'Choose Search Only, Source, or Destination — or tap GPS to draw a route.',
   },
   hi: {
-    searchPlaceholder: 'केंद्र या शुरुआती स्थान खोजें...',
+    searchExplore: 'नक्शे पर स्थान या केंद्र खोजें...',
+    searchSource: 'शुरुआती स्थान (स्रोत) खोजें...',
+    searchDest: 'गंतव्य स्थान या केंद्र खोजें...',
+    modeExplore: 'केवल खोज',
+    modeSource: 'स्रोत',
+    modeDest: 'गंतव्य',
     from: 'से',
     to: 'तक',
     selectDest: 'गंतव्य चुनें',
@@ -76,7 +88,9 @@ const MAP_LABELS = {
     geoError: 'लोकेशन अनुमति अस्वीकार या अनुपलब्ध।',
     geoUnsupported: 'इस डिवाइस पर लोकेशन समर्थित नहीं है।',
     noSteps: 'मानचित्र पर हाइलाइट किए गए मार्ग का अनुसरण करें।',
-    setAsStart: 'शुरुआत चुनें',
+    setAsStart: 'शुरू',
+    setAsDest: 'गंतव्य',
+    viewOnMap: 'देखें',
     centresHeading: 'सेवा केंद्र',
     placesHeading: 'स्थान (OpenStreetMap)',
     min: 'मि.',
@@ -84,10 +98,15 @@ const MAP_LABELS = {
     steps: 'चरण-दर-चरण दिशा',
     zoomIn: 'ज़ूम इन',
     zoomOut: 'ज़ूम आउट',
-    pickStartHint: 'मार्ग देखने के लिए GPS दबाएँ या शुरुआती स्थान खोजें।',
+    pickStartHint: 'केवल खोज, स्रोत, या गंतव्य चुनें — या GPS दबाकर मार्ग देखें।',
   },
   mr: {
-    searchPlaceholder: 'केंद्र किंवा सुरुवातीचे ठिकाण शोधा...',
+    searchExplore: 'नकाशावर ठिकाण किंवा केंद्र शोधा...',
+    searchSource: 'सुरुवातीचे ठिकाण (स्रोत) शोधा...',
+    searchDest: 'गंतव्य ठिकाण किंवा केंद्र शोधा...',
+    modeExplore: 'फक्त शोध',
+    modeSource: 'स्रोत',
+    modeDest: 'गंतव्य',
     from: 'पासून',
     to: 'पर्यंत',
     selectDest: 'गंतव्य निवडा',
@@ -105,7 +124,9 @@ const MAP_LABELS = {
     geoError: 'लोकेशन परवानगी नाकारली किंवा उपलब्ध नाही.',
     geoUnsupported: 'या डिव्हाइसवर लोकेशन समर्थित नाही.',
     noSteps: 'नकाशावर दाखवलेल्या मार्गाचे अनुसरण करा.',
-    setAsStart: 'सुरुवात म्हणून निवडा',
+    setAsStart: 'सुरू',
+    setAsDest: 'गंतव्य',
+    viewOnMap: 'पहा',
     centresHeading: 'सेवा केंद्रे',
     placesHeading: 'ठिकाणे (OpenStreetMap)',
     min: 'मि.',
@@ -113,7 +134,7 @@ const MAP_LABELS = {
     steps: 'टप्प्याटप्प्याने दिशा',
     zoomIn: 'झूम इन',
     zoomOut: 'झूम आउट',
-    pickStartHint: 'मार्ग पाहण्यासाठी GPS दाबा किंवा सुरुवातीचे ठिकाण शोधा.',
+    pickStartHint: 'फक्त शोध, स्रोत किंवा गंतव्य निवडा — किंवा मार्ग पाहण्यासाठी GPS दाबा.',
   },
 };
 
@@ -235,6 +256,40 @@ const sourcePinIcon = L.divIcon({
   iconAnchor: [12, 12],
 });
 
+const destPinIcon = L.divIcon({
+  className: 'custom-dest-pin',
+  html: `<div style="
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: #0284c7;
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 0 5px rgba(2, 132, 199, 0.28), 0 4px 10px rgba(15, 23, 42, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 11px;
+  ">D</div>`,
+  iconSize: [24, 24],
+  iconAnchor: [12, 12],
+});
+
+const searchPinIcon = L.divIcon({
+  className: 'custom-search-pin',
+  html: `<div style="
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    background: #6366f1;
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.24), 0 4px 10px rgba(15, 23, 42, 0.22);
+  "></div>`,
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
+});
+
 export default function CentreMap({ centres, onBook }) {
   const { lang, t } = useQueue();
   const L_UI = MAP_LABELS[lang] || MAP_LABELS.en;
@@ -242,12 +297,15 @@ export default function CentreMap({ centres, onBook }) {
   const watchIdRef = useRef(null);
 
   const [query, setQuery] = useState('');
+  const [searchMode, setSearchMode] = useState('explore'); // 'explore' | 'source' | 'dest'
   const [placeResults, setPlaceResults] = useState([]);
   const [searchingPlaces, setSearchingPlaces] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchedPin, setSearchedPin] = useState(null); // { lat, lng, label }
 
   const [source, setSource] = useState(null); // { lat, lng, label }
   const [destId, setDestId] = useState('');
+  const [customDest, setCustomDest] = useState(null); // { lat, lng, label }
   const [travelMode, setTravelMode] = useState('driving'); // 'driving' | 'foot'
   const [tracking, setTracking] = useState(false);
 
@@ -259,10 +317,18 @@ export default function CentreMap({ centres, onBook }) {
   const [focusTarget, setFocusTarget] = useState(null);
 
   const center = centres[0] ? [centres[0].lat, centres[0].lng] : [18.5204, 73.8567];
-  const destination = useMemo(
-    () => centres.find((c) => c.id === destId) || null,
-    [centres, destId]
-  );
+  const destination = useMemo(() => {
+    if (customDest) return customDest;
+    const found = centres.find((c) => c.id === destId);
+    if (!found) return null;
+    return {
+      id: found.id,
+      lat: found.lat,
+      lng: found.lng,
+      label: tr(found.name, lang),
+      isCentre: true,
+    };
+  }, [centres, destId, customDest, lang]);
 
   // Clean up live GPS watch on unmount
   useEffect(() => {
@@ -423,6 +489,7 @@ export default function CentreMap({ centres, onBook }) {
   };
 
   const handleRouteHere = (centre) => {
+    setCustomDest(null);
     setDestId(centre.id);
     if (!source) {
       handleUseMyLocation(centre.id);
@@ -437,29 +504,67 @@ export default function CentreMap({ centres, onBook }) {
     setTracking(false);
     setSource(null);
     setDestId('');
+    setCustomDest(null);
+    setSearchedPin(null);
     setRouteCoords([]);
     setRouteInfo(null);
     setRouteError('');
   };
 
-  const handleSelectPlace = (place) => {
-    const lat = Number(place.lat);
-    const lng = Number(place.lon);
-    const shortName = (place.display_name || '').split(',').slice(0, 2).join(', ');
-    setSource({ lat, lng, label: shortName || 'Start' });
-    setFocusTarget({ lat, lng, zoom: 14 });
+  const applyItemAction = (item, action) => {
+    const point = { lat: item.lat, lng: item.lng, label: item.label };
+    if (action === 'source') {
+      setSource(point);
+      setSearchedPin(null);
+      setFocusTarget({ lat: point.lat, lng: point.lng, zoom: 14 });
+    } else if (action === 'dest') {
+      if (item.centreId) {
+        setCustomDest(null);
+        setDestId(item.centreId);
+      } else {
+        setDestId('');
+        setCustomDest(point);
+      }
+      setSearchedPin(null);
+      setFocusTarget({ lat: point.lat, lng: point.lng, zoom: 15 });
+    } else {
+      // explore / only search: fly to location without changing source/destination
+      setSearchedPin(item.centreId ? null : point);
+      setFocusTarget({ lat: point.lat, lng: point.lng, zoom: 16 });
+    }
     setQuery('');
     setSearchOpen(false);
     setPlaceResults([]);
   };
 
-  const handleSelectCentreFromSearch = (centre) => {
-    setFocusTarget({ lat: centre.lat, lng: centre.lng, zoom: 16 });
-    setDestId(centre.id);
-    setQuery('');
-    setSearchOpen(false);
-    setPlaceResults([]);
+  const handleSelectPlace = (place, explicitAction = null) => {
+    const lat = Number(place.lat);
+    const lng = Number(place.lon);
+    const shortName = (place.display_name || '').split(',').slice(0, 2).join(', ');
+    applyItemAction(
+      { lat, lng, label: shortName || 'Place' },
+      explicitAction || searchMode
+    );
   };
+
+  const handleSelectCentreFromSearch = (centre, explicitAction = null) => {
+    applyItemAction(
+      {
+        lat: centre.lat,
+        lng: centre.lng,
+        label: tr(centre.name, lang),
+        centreId: centre.id,
+      },
+      explicitAction || searchMode
+    );
+  };
+
+  const activePlaceholder =
+    searchMode === 'source'
+      ? L_UI.searchSource
+      : searchMode === 'dest'
+      ? L_UI.searchDest
+      : L_UI.searchExplore;
 
   const googleMapsUrl = (dst) => {
     const modeParam = travelMode === 'foot' ? 'walking' : 'driving';
@@ -473,6 +578,28 @@ export default function CentreMap({ centres, onBook }) {
     <div className="space-y-3">
       {/* Top Search & Source/Destination Controls */}
       <div className="glass rounded-2xl p-3 space-y-2.5">
+        {/* Search Purpose Switcher */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: 'explore', label: L_UI.modeExplore, active: 'bg-indigo-600 text-white' },
+            { id: 'source', label: L_UI.modeSource, active: 'bg-emerald-600 text-white' },
+            { id: 'dest', label: L_UI.modeDest, active: 'bg-sky-600 text-white' },
+          ].map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setSearchMode(m.id)}
+              className={`px-3 py-1 rounded-full text-[11px] font-bold transition ${
+                searchMode === m.id
+                  ? m.active
+                  : 'glass-pill text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -483,7 +610,7 @@ export default function CentreMap({ centres, onBook }) {
               setQuery(e.target.value);
               setSearchOpen(true);
             }}
-            placeholder={L_UI.searchPlaceholder}
+            placeholder={activePlaceholder}
             className="w-full glass-input rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm"
           />
           {query && (
@@ -501,27 +628,42 @@ export default function CentreMap({ centres, onBook }) {
           )}
 
           {searchOpen && (matchedCentres.length > 0 || placeResults.length > 0 || searchingPlaces) && (
-            <div className="absolute left-0 right-0 top-full mt-1.5 z-30 glass-strong rounded-2xl p-2 shadow-xl max-h-60 overflow-y-auto space-y-1">
+            <div className="absolute left-0 right-0 top-full mt-1.5 z-30 glass-strong rounded-2xl p-2 shadow-xl max-h-64 overflow-y-auto space-y-1">
               {matchedCentres.length > 0 && (
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 py-1">
                     {L_UI.centresHeading}
                   </p>
                   {matchedCentres.map((c) => (
-                    <button
+                    <div
                       key={c.id}
-                      type="button"
-                      onClick={() => handleSelectCentreFromSearch(c)}
-                      className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-sky-500/10 transition flex items-center justify-between gap-2"
+                      className="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100/80 transition flex items-center justify-between gap-2"
                     >
-                      <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectCentreFromSearch(c)}
+                        className="min-w-0 flex-1 text-left"
+                      >
                         <p className="text-xs font-bold text-slate-900 truncate">{tr(c.name, lang)}</p>
                         <p className="text-[11px] text-slate-500 truncate">{tr(c.address, lang)}</p>
+                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectCentreFromSearch(c, 'source')}
+                          className="px-2 py-1 rounded-lg bg-emerald-500/12 text-emerald-700 text-[10px] font-bold hover:bg-emerald-500/20"
+                        >
+                          {L_UI.setAsStart}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectCentreFromSearch(c, 'dest')}
+                          className="px-2 py-1 rounded-lg bg-sky-500/12 text-sky-700 text-[10px] font-bold hover:bg-sky-500/20"
+                        >
+                          {L_UI.setAsDest}
+                        </button>
                       </div>
-                      <span className="text-[10px] font-bold text-sky-600 shrink-0">
-                        {L_UI.to}
-                      </span>
-                    </button>
+                    </div>
                   ))}
                 </div>
               )}
@@ -536,17 +678,34 @@ export default function CentreMap({ centres, onBook }) {
                     {L_UI.placesHeading}
                   </p>
                   {placeResults.map((p) => (
-                    <button
+                    <div
                       key={`${p.place_id}`}
-                      type="button"
-                      onClick={() => handleSelectPlace(p)}
-                      className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-emerald-500/10 transition flex items-center justify-between gap-2"
+                      className="w-full px-2.5 py-2 rounded-xl hover:bg-slate-100/80 transition flex items-center justify-between gap-2"
                     >
-                      <p className="text-xs text-slate-800 truncate">{p.display_name}</p>
-                      <span className="text-[10px] font-bold text-emerald-600 shrink-0">
-                        {L_UI.setAsStart}
-                      </span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectPlace(p)}
+                        className="text-xs text-slate-800 truncate flex-1 text-left"
+                      >
+                        {p.display_name}
+                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleSelectPlace(p, 'source')}
+                          className="px-2 py-1 rounded-lg bg-emerald-500/12 text-emerald-700 text-[10px] font-bold hover:bg-emerald-500/20"
+                        >
+                          {L_UI.setAsStart}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSelectPlace(p, 'dest')}
+                          className="px-2 py-1 rounded-lg bg-sky-500/12 text-sky-700 text-[10px] font-bold hover:bg-sky-500/20"
+                        >
+                          {L_UI.setAsDest}
+                        </button>
+                      </div>
+                    </div>
                   ))}
                 </div>
               )}
@@ -572,11 +731,18 @@ export default function CentreMap({ centres, onBook }) {
           </div>
 
           <select
-            value={destId}
-            onChange={(e) => setDestId(e.target.value)}
+            value={customDest ? '__custom__' : destId}
+            onChange={(e) => {
+              if (e.target.value === '__custom__') return;
+              setCustomDest(null);
+              setDestId(e.target.value);
+            }}
             className="w-full glass-input rounded-xl px-3 py-2 text-xs font-semibold"
           >
             <option value="">{L_UI.to}: {L_UI.selectDest}</option>
+            {customDest && (
+              <option value="__custom__">{L_UI.to}: {customDest.label}</option>
+            )}
             {centres.map((c) => (
               <option key={c.id} value={c.id}>
                 {tr(c.name, lang)}
@@ -607,7 +773,7 @@ export default function CentreMap({ centres, onBook }) {
                 <Footprints className="w-3.5 h-3.5" />
               </button>
             </div>
-            {(source || destId) && (
+            {(source || destId || customDest || searchedPin) && (
               <button
                 type="button"
                 onClick={handleClearRoute}
@@ -665,6 +831,55 @@ export default function CentreMap({ centres, onBook }) {
               <Popup>
                 <div className="p-1 text-xs font-bold text-slate-900">
                   {L_UI.from}: {source.label}
+                </div>
+              </Popup>
+            </Marker>
+          )}
+
+          {/* Custom Destination Marker (when destination is a searched place) */}
+          {customDest && (
+            <Marker position={[customDest.lat, customDest.lng]} icon={destPinIcon}>
+              <Popup>
+                <div className="p-1 min-w-[160px] space-y-1.5">
+                  <p className="text-xs font-bold text-slate-900">
+                    {L_UI.to}: {customDest.label}
+                  </p>
+                  <a
+                    href={googleMapsUrl(customDest)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-1 px-2 rounded-lg bg-sky-600 text-white font-bold text-[11px] inline-flex items-center justify-center gap-1"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    {L_UI.directions}
+                  </a>
+                </div>
+              </Popup>
+            </Marker>
+          )}
+
+          {/* Temporary Search-Only Pin */}
+          {searchedPin && (
+            <Marker position={[searchedPin.lat, searchedPin.lng]} icon={searchPinIcon}>
+              <Popup>
+                <div className="p-1 min-w-[170px] space-y-1.5">
+                  <p className="text-xs font-bold text-slate-900">{searchedPin.label}</p>
+                  <div className="grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => applyItemAction(searchedPin, 'source')}
+                      className="py-1 px-2 rounded-lg bg-emerald-600 text-white font-bold text-[10px]"
+                    >
+                      {L_UI.setAsStart}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => applyItemAction(searchedPin, 'dest')}
+                      className="py-1 px-2 rounded-lg bg-sky-600 text-white font-bold text-[10px]"
+                    >
+                      {L_UI.setAsDest}
+                    </button>
+                  </div>
                 </div>
               </Popup>
             </Marker>
@@ -767,7 +982,7 @@ export default function CentreMap({ centres, onBook }) {
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-extrabold text-slate-900 truncate">
-                  {source.label} → {tr(destination.name, lang)}
+                  {source.label} → {destination.label}
                 </p>
                 <p className="text-[11px] text-slate-600">
                   {routeLoading ? (
