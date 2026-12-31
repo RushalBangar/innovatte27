@@ -3,8 +3,42 @@ import { Tv, Radio, AlertTriangle, Clock } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 import { tr } from '../data/translations';
 
+const TV_LABELS = {
+  en: {
+    waiting: 'waiting',
+    paused: 'PAUSED',
+    pausedSub: 'Counter temporarily paused',
+    noTokens: 'No tokens waiting right now.',
+    crowdAlert: 'Crowd Safety Alert Active — Please cooperate with reception staff.',
+    connecting: 'CONNECTING',
+    offline: 'OFFLINE',
+    live: 'LIVE',
+  },
+  hi: {
+    waiting: 'प्रतीक्षारत',
+    paused: 'रुका है',
+    pausedSub: 'काउंटर अस्थायी रूप से बंद है',
+    noTokens: 'अभी कोई टोकन प्रतीक्षा में नहीं है।',
+    crowdAlert: 'भीड़ सुरक्षा अलर्ट सक्रिय — कृपया रिसेप्शन स्टाफ का सहयोग करें।',
+    connecting: 'जुड़ रहा है',
+    offline: 'ऑफ़लाइन',
+    live: 'लाइव',
+  },
+  mr: {
+    waiting: 'प्रतीक्षेत',
+    paused: 'थांबले आहे',
+    pausedSub: 'काउंटर तात्पुरते बंद आहे',
+    noTokens: 'सध्या कोणतेही टोकन प्रतीक्षेत नाही.',
+    crowdAlert: 'गर्दी सुरक्षा अलर्ट सक्रिय — कृपया रिसेप्शन कर्मचाऱ्यांना सहकार्य करा.',
+    connecting: 'जोडत आहे',
+    offline: 'ऑफलाइन',
+    live: 'लाइव्ह',
+  },
+};
+
 export default function TvDisplayView() {
   const { centres, tokens, connectionStatus, t, lang } = useQueue();
+  const labels = TV_LABELS[lang] || TV_LABELS.en;
   const [selectedCentreId, setSelectedCentreId] = useState(centres[0]?.id || 'hosp-1');
   const [clock, setClock] = useState(() =>
     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -24,6 +58,13 @@ export default function TvDisplayView() {
     .filter((tk) => tk.centreId === centre.id && tk.status === 'waiting')
     .slice(0, 6);
 
+  const badgeText =
+    connectionStatus === 'live'
+      ? labels.live
+      : connectionStatus === 'connecting'
+      ? labels.connecting
+      : labels.offline;
+
   return (
     <div className="space-y-4">
       {/* Lobby Display Header */}
@@ -41,11 +82,17 @@ export default function TvDisplayView() {
                 className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                   connectionStatus === 'live'
                     ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30'
+                    : connectionStatus === 'connecting'
+                    ? 'bg-amber-500/15 text-amber-800 border-amber-500/30'
                     : 'bg-slate-200 text-slate-600 border-slate-300'
                 }`}
               >
-                <Radio className={`w-2.5 h-2.5 ${connectionStatus === 'live' ? 'animate-pulse' : ''}`} />
-                {connectionStatus === 'live' ? 'LIVE' : 'LOCAL'}
+                <Radio
+                  className={`w-2.5 h-2.5 ${
+                    connectionStatus !== 'offline' ? 'animate-pulse' : ''
+                  }`}
+                />
+                {badgeText}
               </span>
             </div>
             <p className="text-xs text-slate-500">
@@ -77,7 +124,7 @@ export default function TvDisplayView() {
       {centre.crowdEmergency && (
         <div className="rounded-2xl bg-rose-600 text-white px-5 py-3 flex items-center gap-3 font-bold text-sm shadow-md">
           <AlertTriangle className="w-5 h-5 shrink-0" />
-          Crowd Safety Alert Active — Please cooperate with reception staff.
+          {labels.crowdAlert}
         </div>
       )}
 
@@ -100,12 +147,12 @@ export default function TvDisplayView() {
                 {tr(cnt.name, lang)}
               </p>
               <p className="text-5xl sm:text-6xl font-extrabold tracking-tight my-3 font-mono">
-                {cnt.status === 'open' ? cnt.currentToken : 'PAUSED'}
+                {cnt.status === 'open' ? cnt.currentToken : labels.paused}
               </p>
               <p className="text-xs font-semibold opacity-75">
                 {cnt.status === 'open'
-                  ? `${cnt.queueCount} waiting`
-                  : 'Counter temporarily paused'}
+                  ? `${cnt.queueCount} ${labels.waiting}`
+                  : labels.pausedSub}
               </p>
             </div>
           ))}
@@ -118,7 +165,7 @@ export default function TvDisplayView() {
           {t.nextUpLabel || 'Next Up in Queue'}
         </p>
         {nextWaiting.length === 0 ? (
-          <p className="text-sm text-slate-500 py-4 text-center">No tokens waiting right now.</p>
+          <p className="text-sm text-slate-500 py-4 text-center">{labels.noTokens}</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {nextWaiting.map((tk) => (
@@ -143,7 +190,7 @@ export default function TvDisplayView() {
 
       {/* Bottom Emergency Notice */}
       <div className="rounded-2xl bg-rose-500/10 border border-rose-500/25 px-4 py-2.5 text-xs text-rose-900 text-center font-semibold">
-        Medical emergency? Do not wait for a token — go straight to <strong>Casualty / ER</strong> or call <strong>108 / 112</strong>.
+        <strong>{t.emergencyTitle}</strong> {t.emergencyBody}
       </div>
     </div>
   );

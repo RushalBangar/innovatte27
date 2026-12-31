@@ -144,7 +144,7 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
                     }`}
                   >
                     <UserCheck className="w-3.5 h-3.5 shrink-0 text-indigo-600" />
-                    <span className="truncate">{p.label}</span>
+                    <span className="leading-tight">{p.label}</span>
                   </button>
                 ))}
               </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
 import { Mic } from 'lucide-react';
 import { QueueProvider, useQueue } from './context/QueueContext';
@@ -28,15 +28,67 @@ function ViewFallback() {
   );
 }
 
+const TAB_PATHS = {
+  landing: '/',
+  discover: '/discover',
+  token: '/token',
+  admin: '/admin',
+  super_admin: '/super',
+  analytics: '/ai',
+  kiosk: '/kiosk',
+  tv: '/tv',
+};
+
+const PATH_TO_TAB = Object.fromEntries(
+  Object.entries(TAB_PATHS).map(([tab, path]) => [path, tab])
+);
+
+function getInitialTab() {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  return PATH_TO_TAB[path] || 'landing';
+}
+
 function AppShell() {
   const { role, setRole } = useQueue();
-  const [activeTab, setActiveTab] = useState('landing');
+  const [activeTab, setActiveTab] = useState(getInitialTab);
   const [bookingCentre, setBookingCentre] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
 
+  // Push tab changes into browser URL so /tv, /kiosk, /discover are bookmarkable & Back works
   useEffect(() => {
+    const desired = TAB_PATHS[activeTab] || '/';
+    if (window.location.pathname !== desired) {
+      window.history.pushState({ tab: activeTab }, '', desired);
+    }
+  }, [activeTab]);
+
+  // Listen to browser Back / Forward buttons
+  useEffect(() => {
+    const onPopState = () => {
+      const next = getInitialTab();
+      setActiveTab(next);
+      if (['admin', 'super_admin', 'analytics', 'kiosk', 'tv'].includes(next)) {
+        setRole(next);
+      } else {
+        setRole('citizen');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [setRole]);
+
+  const hydratedRef = useRef(false);
+  useEffect(() => {
+    if (!hydratedRef.current) {
+      hydratedRef.current = true;
+      const initial = getInitialTab();
+      if (['admin', 'super_admin', 'analytics', 'kiosk', 'tv'].includes(initial)) {
+        setRole(initial);
+        return;
+      }
+    }
     if (role === 'admin') setActiveTab('admin');
     else if (role === 'super_admin') setActiveTab('super_admin');
     else if (role === 'analytics') setActiveTab('analytics');

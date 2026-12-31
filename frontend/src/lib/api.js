@@ -195,7 +195,7 @@ export function connectQueueSocket({ onEvent, onStatus }) {
       if (pingTimer) clearInterval(pingTimer);
       onStatus?.('offline');
       if (!closed) {
-        reconnectTimer = setTimeout(connect, 5000);
+        reconnectTimer = setTimeout(connect, 2500);
       }
     };
 

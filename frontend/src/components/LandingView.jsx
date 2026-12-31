@@ -67,19 +67,19 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
             <div className="mt-4 rounded-2xl bg-rose-500/10 border border-rose-500/25 px-3.5 py-2 text-xs text-rose-800">
               <strong>{t.emergencyTitle}</strong> {t.emergencyBody}
             </div>
-            <div className="mt-4 flex flex-col sm:flex-row gap-3">
+            <div className="mt-4 flex flex-col sm:flex-row flex-wrap gap-3">
               <button
                 onClick={onEnterApp}
-                className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500 text-white font-extrabold text-sm shadow-lg shadow-sky-500/25 hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2"
+                className="px-5 py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500 text-white font-extrabold text-sm shadow-lg shadow-sky-500/25 hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2 whitespace-nowrap"
               >
                 {t.launchAppBtn}
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
               <button
                 onClick={onOpenAdmin}
-                className="hidden sm:inline-flex px-6 py-3.5 rounded-2xl glass-pill text-slate-800 font-bold text-sm hover:bg-white transition items-center justify-center gap-2"
+                className="hidden sm:inline-flex px-5 py-3.5 rounded-2xl glass-pill text-slate-800 font-bold text-sm hover:bg-white transition items-center justify-center gap-2 whitespace-nowrap"
               >
-                <BellRing className="w-4 h-4 text-indigo-600" />
+                <BellRing className="w-4 h-4 text-indigo-600 shrink-0" />
                 {t.operatorConsoleBtn}
               </button>
             </div>
@@ -227,7 +227,7 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
               <li>AI Wait-Time &amp; Crowd Forecasting</li>
               <li>Smart Counter Load Balancing</li>
               <li>Walk-In Kiosk &amp; QR Verification</li>
-              <li>Priority &amp; Medical Triage Routing</li>
+              <li>Staff-Approved Priority Routing</li>
             </ul>
           </div>
 
@@ -241,9 +241,9 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
                 <Globe className="w-3.5 h-3.5 text-sky-600" />
                 English, Hindi &amp; Marathi UI
               </li>
-              <li>Mobile-First Installable PWA</li>
-              <li>Offline-Resilient Token Fallback</li>
-              <li>Firebase OAuth &amp; Role Access</li>
+              <li>Online-First Installable PWA</li>
+              <li>Local Backup During Brief Drops</li>
+              <li>Supabase Auth &amp; Role Access</li>
             </ul>
           </div>
         </div>

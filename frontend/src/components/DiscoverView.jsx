@@ -213,59 +213,86 @@ export default function DiscoverView({ onSelectCentre }) {
         </Suspense>
       ) : viewMode === 'compare' ? (
         <div className="glass rounded-3xl p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <Scale className="w-4 h-4 text-sky-600" />
-              Nearby Load Finder — Ranked by Wait + Distance
-            </h2>
-            <span className="text-[11px] text-slate-500">{rankedByLoad.length} centres</span>
-          </div>
-          <div className="space-y-2">
-            {rankedByLoad.map(({ centre, ai, totalQueue, openCounters }, idx) => (
-              <div
-                key={centre.id}
-                className={`rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
-                  idx === 0 && !centre.crowdEmergency
-                    ? 'bg-emerald-50/80 border-emerald-300/70'
-                    : 'bg-white/75 border-slate-200/80'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-extrabold text-slate-500">#{idx + 1}</span>
-                    <span className="text-sm font-bold text-slate-900 truncate">
-                      {tr(centre.name, lang)}
-                    </span>
-                    {idx === 0 && !centre.crowdEmergency && (
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">
-                        Best Option
-                      </span>
-                    )}
-                    {centre.crowdEmergency && (
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700">
-                        Crowd Alert
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    {centre.distanceKm} {unitKm} · {totalQueue} {t.people} · {openCounters}/
-                    {centre.counters.length} {t.open}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-xs font-extrabold text-sky-700">
-                    {ai.minWait}–{ai.maxWait}{unitMin}
-                  </span>
-                  <button
-                    onClick={() => onSelectCentre(centre)}
-                    className="px-3.5 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-500 transition"
-                  >
-                    {t.book}
-                  </button>
-                </div>
+          {category === 'all' ? (
+            <div className="text-center py-6 space-y-3">
+              <Scale className="w-7 h-7 text-sky-600 mx-auto" />
+              <p className="text-sm font-extrabold text-slate-900">
+                Select a single sector to compare branches fairly
+              </p>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                Comparing a Hospital against a Bank or Ration Store is not meaningful. Pick a sector below to rank its centres by wait time and distance.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                {categories
+                  .filter((cat) => cat.id !== 'all')
+                  .map((cat) => (
+                    <button
+                      key={cat.id}
+                      onClick={() => setCategory(cat.id)}
+                      className="px-4 py-2 rounded-full bg-sky-500/15 border border-sky-500/35 text-sky-800 text-xs font-bold hover:bg-sky-500/25 transition"
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
               </div>
-            ))}
-          </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                  <Scale className="w-4 h-4 text-sky-600" />
+                  {t.compare} — {categories.find((cat) => cat.id === category)?.label}
+                </h2>
+                <span className="text-[11px] text-slate-500">{rankedByLoad.length}</span>
+              </div>
+              <div className="space-y-2">
+                {rankedByLoad.map(({ centre, ai, totalQueue, openCounters }, idx) => (
+                  <div
+                    key={centre.id}
+                    className={`rounded-2xl border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                      idx === 0 && !centre.crowdEmergency
+                        ? 'bg-emerald-50/80 border-emerald-300/70'
+                        : 'bg-white/75 border-slate-200/80'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-extrabold text-slate-500">#{idx + 1}</span>
+                        <span className="text-sm font-bold text-slate-900 truncate">
+                          {tr(centre.name, lang)}
+                        </span>
+                        {idx === 0 && !centre.crowdEmergency && rankedByLoad.length > 1 && (
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700">
+                            {t.bestOption}
+                          </span>
+                        )}
+                        {centre.crowdEmergency && (
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700">
+                            Crowd Alert
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {centre.distanceKm} {unitKm} · {totalQueue} {t.people} · {openCounters}/
+                        {centre.counters.length} {t.open}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="text-xs font-extrabold text-sky-700">
+                        {ai.minWait}–{ai.maxWait}{unitMin}
+                      </span>
+                      <button
+                        onClick={() => onSelectCentre(centre)}
+                        className="px-3.5 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-500 transition"
+                      >
+                        {t.book}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">

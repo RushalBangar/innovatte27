@@ -1,9 +1,22 @@
-import React from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import React, { useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { predictWaitAndCounter } from '../data/mockData';
 import { useQueue } from '../context/QueueContext';
 import { tr } from '../data/translations';
+
+function InvalidateSizeOnMount() {
+  const map = useMap();
+  useEffect(() => {
+    const t1 = setTimeout(() => map.invalidateSize(), 100);
+    const t2 = setTimeout(() => map.invalidateSize(), 400);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [map]);
+  return null;
+}
 
 const createGlassPin = (category, crowdLevel) => {
   const colorMap = {
@@ -54,9 +67,11 @@ export default function CentreMap({ centres, onBook }) {
         scrollWheelZoom={false}
         className="w-full h-full z-0"
       >
+        <InvalidateSizeOnMount />
         <TileLayer
-          attribution="&copy; OpenStreetMap"
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+          attribution="&copy; OpenStreetMap contributors"
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          maxZoom={19}
         />
         {centres.map((centre) => {
           const ai = predictWaitAndCounter(centre);

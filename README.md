@@ -116,7 +116,8 @@ See **[DEPLOYMENT.md](DEPLOYMENT.md)** for step-by-step instructions covering:
 
 ## Roadmap / Known Gaps
 
-- Update `backend/supabase_schema.sql` and backend routes to persist the newest QueueLess 2.0 fields (`active`, `walk_in_quota_pct`, `crowd_emergency`, `checked_in`, `priority_status`, `missed_count`, `served_at`, `rating`, and `centre_admins`).
+- Run `backend/migrations_v2.sql` in Supabase SQL Editor if upgrading an older database so all v2 columns (`active`, `walk_in_quota_pct`, `crowd_emergency`, `checked_in`, `priority_status`, `missed_count`, `served_at`, `rating`) are present.
+- Move 1-to-1 `centre_admins` directory from client state into a dedicated Supabase table/route.
 - Replace `[TEST SMS]` with a production SMS/WhatsApp provider (after India DLT registration / approved WhatsApp templates).
 - Conduct a **1-week single-clinic pilot** to replace synthetic data in `queue_history` and benchmark conformal ML against the baseline queuing formula.
 
