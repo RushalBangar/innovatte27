@@ -16,6 +16,7 @@ export default function TopBar({ activeTab, onOpenAuth, installPrompt, onInstall
   } = useQueue();
 
   const isLive = connectionStatus === 'live';
+  const isConnecting = connectionStatus === 'connecting';
 
   // Always show full navigation on PC navbar; ProtectedRoute enforces auth/role checks on click
   const roles = [
@@ -45,15 +46,23 @@ export default function TopBar({ activeTab, onOpenAuth, installPrompt, onInstall
                 {t.appTitle}
               </span>
               <span
-                className={`hidden xs:inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${
+                className={`hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${
                   isLive
                     ? 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30'
+                    : isConnecting
+                    ? 'bg-amber-500/15 text-amber-800 border-amber-500/30'
                     : 'bg-slate-200/70 text-slate-600 border-slate-300'
                 }`}
-                title={isLive ? `Live Sync · DB: ${dbMode}` : 'Offline resilient mode'}
+                title={
+                  isLive
+                    ? `Live Sync · DB: ${dbMode}`
+                    : isConnecting
+                    ? 'Connecting to live backend...'
+                    : 'Offline / local resilient mode'
+                }
               >
-                <Radio className={`w-2.5 h-2.5 ${isLive ? 'animate-pulse' : ''}`} />
-                {isLive ? 'LIVE' : 'OFFLINE'}
+                <Radio className={`w-2.5 h-2.5 ${isLive || isConnecting ? 'animate-pulse' : ''}`} />
+                {isLive ? 'LIVE' : isConnecting ? 'CONNECTING' : 'OFFLINE'}
               </span>
             </div>
             <p className="text-[11px] text-slate-500 truncate">{t.tagline}</p>

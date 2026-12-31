@@ -160,19 +160,47 @@ export function connectQueueSocket({ onEvent, onStatus }) {
   let ws = null;
   let closed = false;
   let reconnectTimer = null;
+  let connectTimeoutTimer = null;
   let pingTimer = null;
 
-  const connect = () => {
+  const clearTimers = () => {
+    if (pingTimer) {
+      clearInterval(pingTimer);
+      pingTimer = null;
+    }
+    if (connectTimeoutTimer) {
+      clearTimeout(connectTimeoutTimer);
+      connectTimeoutTimer = null;
+    }
+  };
+
+  const connect = (isInitial = false) => {
     if (closed) return;
+    if (isInitial) {
+      onStatus?.('connecting');
+    }
     try {
       ws = new WebSocket(`${WS_BASE_URL}/ws/queue`);
     } catch {
       onStatus?.('offline');
-      reconnectTimer = setTimeout(connect, 5000);
+      reconnectTimer = setTimeout(() => connect(false), 4000);
       return;
     }
 
+    // Never leave the UI stuck in CONNECTING for more than 4.5s
+    connectTimeoutTimer = setTimeout(() => {
+      if (ws && ws.readyState !== WebSocket.OPEN) {
+        onStatus?.('offline');
+        try {
+          ws.close();
+        } catch {
+          // ignore close error
+        }
+      }
+    }, 4500);
+
     ws.onopen = () => {
+      clearTimers();
       onStatus?.('live');
       pingTimer = setInterval(() => {
         if (ws && ws.readyState === WebSocket.OPEN) {
@@ -192,26 +220,34 @@ export function connectQueueSocket({ onEvent, onStatus }) {
     };
 
     ws.onclose = () => {
-      if (pingTimer) clearInterval(pingTimer);
+      clearTimers();
+      onStatus?.('offline');
       if (!closed) {
-        onStatus?.('connecting');
-        reconnectTimer = setTimeout(connect, 2500);
-      } else {
-        onStatus?.('offline');
+        reconnectTimer = setTimeout(() => connect(false), 4000);
       }
     };
 
     ws.onerror = () => {
-      ws?.close();
+      clearTimers();
+      onStatus?.('offline');
+      try {
+        ws?.close();
+      } catch {
+        // ignore close error
+      }
     };
   };
 
-  connect();
+  connect(true);
 
   return () => {
     closed = true;
-    if (pingTimer) clearInterval(pingTimer);
+    clearTimers();
     if (reconnectTimer) clearTimeout(reconnectTimer);
-    ws?.close();
+    try {
+      ws?.close();
+    } catch {
+      // ignore close error
+    }
   };
 }

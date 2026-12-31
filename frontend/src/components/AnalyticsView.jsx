@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
   ResponsiveContainer,
@@ -9,17 +9,45 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
-import { BrainCircuit, TrendingUp, Clock, ShieldCheck, Sparkles, AlertTriangle } from 'lucide-react';
+import {
+  BrainCircuit,
+  TrendingUp,
+  Clock,
+  ShieldCheck,
+  Sparkles,
+  AlertTriangle,
+  Zap,
+  RotateCcw,
+  ArrowRightLeft,
+} from 'lucide-react';
 import { PEAK_HOUR_FORECAST, AI_METRICS } from '../data/mockData';
 import { useQueue } from '../context/QueueContext';
 
 export default function AnalyticsView() {
   const { centres, tokens, analytics } = useQueue();
+  const [simSurgeActive, setSimSurgeActive] = useState(false);
   const forecast = analytics?.peakHourForecast || PEAK_HOUR_FORECAST;
+
+  // Apply purely local Demo Simulation surge when toggled (never mutates live DB)
+  const displayCentres = useMemo(() => {
+    if (!simSurgeActive || !centres.length) return centres;
+    return centres.map((c, idx) => {
+      if (idx !== 0) return c;
+      return {
+        ...c,
+        crowdEmergency: true,
+        counters: c.counters.map((cnt, cIdx) =>
+          cIdx === 0
+            ? { ...cnt, status: 'open', queueCount: cnt.queueCount + 12 }
+            : cnt
+        ),
+      };
+    });
+  }, [centres, simSurgeActive]);
 
   // Rule-based live disruption & anomaly detection
   const anomalies = [];
-  for (const c of centres) {
+  for (const c of displayCentres) {
     const openCnt = c.counters.filter((cnt) => cnt.status === 'open').length;
     const totalQ = c.counters.reduce((s, cnt) => s + cnt.queueCount, 0);
     const avgQ = c.counters.length ? totalQ / c.counters.length : 0;
@@ -28,9 +56,9 @@ export default function AnalyticsView() {
       anomalies.push({
         id: `${c.id}-emerg`,
         centre: c.name,
-        type: 'Crowd Emergency Active',
+        type: simSurgeActive ? 'Crowd Emergency Active (Demo Simulation)' : 'Crowd Emergency Active',
         severity: 'high',
-        detail: 'Operator triggered safety alert; citizens are being directed to alternate branches.',
+        detail: 'Safety alert active; incoming visitors are routed to the least-loaded counter or alternate branch.',
       });
     }
     if (openCnt <= 1 && totalQ >= 6) {
@@ -46,12 +74,17 @@ export default function AnalyticsView() {
       (cnt) => cnt.status === 'open' && cnt.queueCount >= Math.max(7, avgQ * 1.6)
     );
     if (overloaded) {
+      const targetCnt = [...c.counters]
+        .filter((cnt) => cnt.status === 'open' && cnt.id !== overloaded.id)
+        .sort((a, b) => a.queueCount - b.queueCount)[0];
       anomalies.push({
         id: `${c.id}-surge-${overloaded.id}`,
         centre: c.name,
         type: 'Counter Load Surge',
         severity: 'medium',
-        detail: `${overloaded.name} has ${overloaded.queueCount} waiting (above branch average of ${avgQ.toFixed(1)}).`,
+        detail: targetCnt
+          ? `${overloaded.name} hit ${overloaded.queueCount} waiting (branch avg ${avgQ.toFixed(1)}). Redistributing new tokens to ${targetCnt.name} (${targetCnt.queueCount} waiting).`
+          : `${overloaded.name} has ${overloaded.queueCount} waiting (above branch average of ${avgQ.toFixed(1)}).`,
       });
     }
     const cTokens = tokens.filter((tk) => tk.centreId === c.id);
@@ -67,9 +100,11 @@ export default function AnalyticsView() {
     }
   }
 
+  const conformalCoverage = analytics?.modelAccuracy || '80.0%';
+  const conformalMae = analytics?.avgErrorMins || AI_METRICS.avgErrorMins;
   const kpis = [
-    { label: 'Conformal 80% Coverage', value: analytics?.modelAccuracy || '80.0%', icon: BrainCircuit, color: 'text-sky-600' },
-    { label: 'Synthetic Demo MAE', value: analytics?.avgErrorMins || AI_METRICS.avgErrorMins, icon: Clock, color: 'text-emerald-600' },
+    { label: 'Conformal 80% Coverage', value: conformalCoverage, icon: BrainCircuit, color: 'text-sky-600' },
+    { label: 'Synthetic Demo MAE', value: conformalMae, icon: Clock, color: 'text-emerald-600' },
     { label: 'High Risk Flagged', value: analytics?.noShowsPrevented ?? AI_METRICS.noShowsPrevented, icon: ShieldCheck, color: 'text-indigo-600' },
     { label: 'Formula Baseline Demo', value: 'Pending Pilot', icon: TrendingUp, color: 'text-amber-600' },
   ];
@@ -101,6 +136,62 @@ export default function AnalyticsView() {
             </motion.div>
           );
         })}
+      </div>
+
+      {/* Why ML? Baseline Formula vs Conformal RF */}
+      <div className="glass-strong rounded-3xl p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600">
+              Method Comparison · Synthetic Demo
+            </span>
+            <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+              Why ML instead of <code>people × avg_time ÷ open_counters</code>?
+            </h3>
+          </div>
+          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-800 border border-amber-500/30">
+            Real claim awaits 1-week pilot
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="rounded-2xl bg-slate-100/80 border border-slate-200 p-3.5 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold text-slate-700">Naive Formula Baseline</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">
+                Point Estimate Only
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-600 leading-relaxed">
+              Multiplies queue length × average service time ÷ open counters. Gives <strong>no wait range</strong> and breaks down during:
+            </p>
+            <ul className="text-[11px] text-slate-600 space-y-0.5 list-disc list-inside">
+              <li>Verified Elderly/PwD priority insertions</li>
+              <li>Lunch-hour surges &amp; paused counters</li>
+              <li>Shift-to-shift service time drift</li>
+            </ul>
+            <p className="text-[11px] font-bold text-slate-500 pt-1">
+              Interval coverage: Not provided (0%)
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-gradient-to-br from-sky-500/10 via-indigo-500/10 to-teal-500/10 border border-sky-500/30 p-3.5 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold text-sky-900">QueueLess Conformal RF</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">
+                80% Wait Interval
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-700 leading-relaxed">
+              Uses 60/20/20 split conformal calibration on <code>RandomForestRegressor</code> to report an honest <strong>min–max wait range</strong>.
+            </p>
+            <ul className="text-[11px] text-slate-700 space-y-0.5 list-disc list-inside">
+              <li>Learns hour-of-day &amp; day-of-week patterns</li>
+              <li>Outputs calibrated range instead of false exact minutes</li>
+              <li>Synthetic MAE: <strong>{conformalMae}</strong> · Empirical coverage: <strong>{conformalCoverage}</strong></li>
+            </ul>
+          </div>
+        </div>
       </div>
 
       {/* Peak Hour Crowd Forecast Chart */}
@@ -184,18 +275,56 @@ export default function AnalyticsView() {
 
       {/* Anomaly & Service Disruption Detection */}
       <div className="glass rounded-3xl p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600" />
-            Anomaly Detection — Service Disruptions ({anomalies.length})
-          </h3>
-          <span className="text-[10px] font-semibold text-slate-500">
-            Rule-based live checks
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
+            <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600" />
+              Anomaly Detection — Service Disruptions ({anomalies.length})
+            </h3>
+            {simSurgeActive && (
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 border border-rose-500/30">
+                Demo Simulation
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setSimSurgeActive((v) => !v)}
+            className={`px-3 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 transition ${
+              simSurgeActive
+                ? 'bg-slate-900 text-white hover:bg-slate-800'
+                : 'bg-amber-500/15 border border-amber-500/35 text-amber-900 hover:bg-amber-500/25'
+            }`}
+          >
+            {simSurgeActive ? (
+              <>
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Demo Simulation
+              </>
+            ) : (
+              <>
+                <Zap className="w-3.5 h-3.5" />
+                Demo Simulation: Counter Surge
+              </>
+            )}
+          </button>
         </div>
+
+        {simSurgeActive && displayCentres[0] && (
+          <div className="mb-3 rounded-2xl bg-sky-500/10 border border-sky-500/30 p-3 flex items-start gap-2.5 text-xs text-sky-900">
+            <ArrowRightLeft className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-extrabold">Local Preview — Crowd Emergency Redistribution Active</p>
+              <p className="text-[11px] text-sky-800 mt-0.5">
+                Added <strong>+12 simulated visitors</strong> to {displayCentres[0].name} ({displayCentres[0].counters[0]?.name}). No live database rows were modified.
+              </p>
+            </div>
+          </div>
+        )}
+
         {anomalies.length === 0 ? (
           <p className="text-xs text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-3">
-            No bottlenecks or disruptions detected right now.
+            No bottlenecks or disruptions detected right now. Try <strong>Demo Simulation: Counter Surge</strong> above to preview live alerting.
           </p>
         ) : (
           <div className="space-y-2">
@@ -225,13 +354,17 @@ export default function AnalyticsView() {
           Live Counter Load &amp; Allocation Status
         </h3>
         <div className="space-y-2.5">
-          {centres.map((c) => {
+          {displayCentres.map((c) => {
             const totalQ = c.counters.reduce((s, cnt) => s + cnt.queueCount, 0);
             const openCnt = c.counters.filter((cnt) => cnt.status === 'open').length;
             return (
               <div
                 key={c.id}
-                className="rounded-2xl bg-white/65 border border-slate-200/80 p-3 flex items-center justify-between gap-3"
+                className={`rounded-2xl border p-3 flex items-center justify-between gap-3 transition ${
+                  c.crowdEmergency
+                    ? 'bg-rose-50/80 border-rose-300'
+                    : 'bg-white/65 border-slate-200/80'
+                }`}
               >
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-slate-900 truncate">{c.name}</p>
@@ -239,7 +372,7 @@ export default function AnalyticsView() {
                     {openCnt}/{c.counters.length} counters active · Avg {c.avgServiceMins}m/visitor
                   </p>
                 </div>
-                <span className="text-xs font-extrabold text-sky-700 shrink-0">
+                <span className={`text-xs font-extrabold shrink-0 ${c.crowdEmergency ? 'text-rose-700' : 'text-sky-700'}`}>
                   {totalQ} in queue
                 </span>
               </div>
