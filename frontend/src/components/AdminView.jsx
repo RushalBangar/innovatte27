@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { predictWaitAndCounter } from '../data/mockData';
 
 export default function AdminView() {
@@ -41,9 +42,11 @@ export default function AdminView() {
     pushToast,
   } = useQueue();
 
-  const isSuperAdmin = role === 'super_admin';
-  const scopedCentreId = user?.assignedCentreId || centres[0].id;
-  const [selectedCentreId, setSelectedCentreId] = useState(scopedCentreId);
+  const isSuperAdmin = isSupabaseConfigured
+    ? user?.authRole === 'super_admin'
+    : role === 'super_admin';
+  const scopedCentreId = user?.assignedCentreId || (isSuperAdmin ? centres[0]?.id : null);
+  const [selectedCentreId, setSelectedCentreId] = useState(scopedCentreId || centres[0]?.id);
   const [verifyInput, setVerifyInput] = useState('');
   const [newCounterName, setNewCounterName] = useState('');
 
@@ -55,14 +58,30 @@ export default function AdminView() {
   const [editDeptForm, setEditDeptForm] = useState({ name: '', avgMins: 5 });
 
   useEffect(() => {
-    if (!isSuperAdmin) {
+    if (!isSuperAdmin && scopedCentreId) {
       setSelectedCentreId(scopedCentreId);
     }
   }, [isSuperAdmin, scopedCentreId]);
 
-  const centre =
-    centres.find((c) => c.id === (isSuperAdmin ? selectedCentreId : scopedCentreId)) ||
-    centres[0];
+  const centre = isSuperAdmin
+    ? centres.find((c) => c.id === selectedCentreId) || centres[0]
+    : centres.find((c) => c.id === scopedCentreId) || null;
+
+  if (!centre) {
+    return (
+      <div className="glass-strong rounded-3xl p-8 text-center max-w-md mx-auto mt-8">
+        <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mx-auto">
+          <Lock className="w-6 h-6 text-amber-600" />
+        </div>
+        <h2 className="text-base font-extrabold text-slate-900 mt-3">No Centre Assigned</h2>
+        <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+          Your admin account (<strong>{user?.email}</strong>) does not have a valid{' '}
+          <code>assigned_centre_id</code> set in Supabase <code>app_metadata</code>. Contact the
+          Super Admin to assign your centre.
+        </p>
+      </div>
+    );
+  }
 
   const centreTokens = tokens.filter(
     (tk) => tk.centreId === centre.id && tk.status === 'waiting'

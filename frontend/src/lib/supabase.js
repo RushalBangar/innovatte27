@@ -42,7 +42,7 @@ function mapUserProfile(user, claims = null) {
     avatarUrl: userMeta.avatar_url || null,
     provider: 'Supabase Auth',
     authRole, // verified role from app_metadata: 'citizen' | 'admin' | 'super_admin'
-    assignedCentreId: appMeta.assigned_centre_id || 'hosp-1',
+    assignedCentreId: appMeta.assigned_centre_id || null,
   };
 }
 
