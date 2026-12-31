@@ -16,6 +16,8 @@ import {
   Trash2,
   Save,
   X,
+  Tv,
+  Copy,
 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -40,6 +42,7 @@ export default function AdminView() {
     updateServiceCentre,
     verifyTokenRemote,
     pushToast,
+    lang,
   } = useQueue();
 
   const isSuperAdmin = isSupabaseConfigured
@@ -200,24 +203,53 @@ export default function AdminView() {
           )}
         </div>
 
-        <form onSubmit={handleVerifyQR} className="flex items-center gap-2">
-          <div className="relative flex-1 sm:w-52">
-            <QrCode className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={verifyInput}
-              onChange={(e) => setVerifyInput(e.target.value)}
-              placeholder="Verify token (e.g. OPD-017)"
-              className="w-full glass-input rounded-xl pl-9 pr-3 py-2.5 text-xs"
-            />
-          </div>
-          <button
-            type="submit"
-            className="px-3.5 py-2.5 rounded-xl bg-sky-500/15 border border-sky-500/35 text-sky-700 text-xs font-bold hover:bg-sky-500/25 transition"
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`/tv/${encodeURIComponent(centre.id)}?fullscreen=1&lang=${lang || 'en'}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-slate-800 transition shrink-0"
+            title={`Open lobby TV display for ${centre.name}`}
           >
-            Verify
+            <Tv className="w-3.5 h-3.5" />
+            Open TV
+          </a>
+          <button
+            type="button"
+            onClick={async () => {
+              const url = `${window.location.origin}/tv/${encodeURIComponent(centre.id)}?fullscreen=1&lang=${lang || 'en'}`;
+              try {
+                await navigator.clipboard.writeText(url);
+                pushToast('TV Link Copied', `Open on Smart TV for ${centre.name}`, 'success');
+              } catch {
+                pushToast('Copy Failed', url, 'info');
+              }
+            }}
+            className="p-2.5 rounded-xl glass-pill text-slate-700 hover:bg-white transition shrink-0"
+            title="Copy direct TV link"
+            aria-label="Copy direct TV link"
+          >
+            <Copy className="w-3.5 h-3.5" />
           </button>
-        </form>
+          <form onSubmit={handleVerifyQR} className="flex items-center gap-2 flex-1 sm:flex-none">
+            <div className="relative flex-1 sm:w-52">
+              <QrCode className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={verifyInput}
+                onChange={(e) => setVerifyInput(e.target.value)}
+                placeholder="Verify token (e.g. OPD-017)"
+                className="w-full glass-input rounded-xl pl-9 pr-3 py-2.5 text-xs"
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-3.5 py-2.5 rounded-xl bg-sky-500/15 border border-sky-500/35 text-sky-700 text-xs font-bold hover:bg-sky-500/25 transition"
+            >
+              Verify
+            </button>
+          </form>
+        </div>
       </div>
 
       {/* Services / Departments Offered to Citizens */}

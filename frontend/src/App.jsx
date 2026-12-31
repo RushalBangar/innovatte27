@@ -43,34 +43,74 @@ const PATH_TO_TAB = Object.fromEntries(
   Object.entries(TAB_PATHS).map(([tab, path]) => [path, tab])
 );
 
-function getInitialTab() {
+function parseRoute() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
-  return PATH_TO_TAB[path] || 'landing';
+  const params = new URLSearchParams(window.location.search);
+  const fullscreen = params.get('fullscreen') === '1';
+  const langParam = params.get('lang');
+  const tvMatch = path.match(/^\/tv\/([^/]+)$/);
+  if (tvMatch) {
+    return {
+      tab: 'tv',
+      tvCentreId: decodeURIComponent(tvMatch[1]),
+      isFullscreen: fullscreen,
+      langParam: ['en', 'hi', 'mr'].includes(langParam) ? langParam : null,
+    };
+  }
+  return {
+    tab: PATH_TO_TAB[path] || 'landing',
+    tvCentreId: null,
+    isFullscreen: path === '/tv' && fullscreen,
+    langParam: ['en', 'hi', 'mr'].includes(langParam) ? langParam : null,
+  };
+}
+
+function getInitialTab() {
+  return parseRoute().tab;
 }
 
 function AppShell() {
-  const { role, setRole } = useQueue();
-  const [activeTab, setActiveTab] = useState(getInitialTab);
+  const { role, setRole, setLang } = useQueue();
+  const initialRoute = useRef(parseRoute()).current;
+  const [activeTab, setActiveTab] = useState(initialRoute.tab);
+  const [tvCentreId, setTvCentreId] = useState(initialRoute.tvCentreId);
+  const [tvFullscreen, setTvFullscreen] = useState(initialRoute.isFullscreen);
   const [bookingCentre, setBookingCentre] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
 
-  // Push tab changes into browser URL so /tv, /kiosk, /discover are bookmarkable & Back works
+  // Apply ?lang=en|hi|mr when launching a dedicated TV display URL
   useEffect(() => {
-    const desired = TAB_PATHS[activeTab] || '/';
-    if (window.location.pathname !== desired) {
-      window.history.pushState({ tab: activeTab }, '', desired);
+    if (initialRoute.langParam && setLang) {
+      setLang(initialRoute.langParam);
     }
-  }, [activeTab]);
+  }, [initialRoute.langParam, setLang]);
+
+  // Push tab changes into browser URL so /tv/:centreId, /kiosk, /discover are bookmarkable & Back works
+  useEffect(() => {
+    let desired = TAB_PATHS[activeTab] || '/';
+    if (activeTab === 'tv' && tvCentreId) {
+      desired = `/tv/${encodeURIComponent(tvCentreId)}`;
+    }
+    const desiredSearch =
+      activeTab === 'tv' && tvFullscreen ? '?fullscreen=1' : '';
+    const fullDesired = `${desired}${desiredSearch}`;
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current !== fullDesired) {
+      window.history.pushState({ tab: activeTab, tvCentreId, tvFullscreen }, '', fullDesired);
+    }
+  }, [activeTab, tvCentreId, tvFullscreen]);
 
   // Listen to browser Back / Forward buttons
   useEffect(() => {
     const onPopState = () => {
-      const next = getInitialTab();
-      setActiveTab(next);
-      if (['admin', 'super_admin', 'analytics', 'kiosk', 'tv'].includes(next)) {
-        setRole(next);
+      const next = parseRoute();
+      setActiveTab(next.tab);
+      setTvCentreId(next.tvCentreId);
+      setTvFullscreen(next.isFullscreen);
+      if (['admin', 'super_admin', 'analytics', 'kiosk', 'tv'].includes(next.tab)) {
+        setRole(next.tab);
       } else {
         setRole('citizen');
       }
@@ -115,21 +155,25 @@ function AppShell() {
     setInstallPrompt(null);
   };
 
+  const isLobbyFullscreen = activeTab === 'tv' && tvFullscreen;
+
   return (
-    <div className="min-h-screen pb-24 md:pb-10 relative">
+    <div className={`min-h-screen ${isLobbyFullscreen ? 'pb-6' : 'pb-24 md:pb-10'} relative`}>
       <AmbientBackground />
-      <TopBar
-        onOpenAuth={() => setAuthOpen(true)}
-        installPrompt={installPrompt}
-        onInstall={handleInstall}
-        onGoHome={() => {
-          setRole('citizen');
-          setActiveTab('landing');
-        }}
-      />
+      {!isLobbyFullscreen && (
+        <TopBar
+          onOpenAuth={() => setAuthOpen(true)}
+          installPrompt={installPrompt}
+          onInstall={handleInstall}
+          onGoHome={() => {
+            setRole('citizen');
+            setActiveTab('landing');
+          }}
+        />
+      )}
       <ToastStack />
 
-      <main className="max-w-5xl mx-auto px-3 sm:px-6 pt-4">
+      <main className={`${isLobbyFullscreen ? 'max-w-7xl' : 'max-w-5xl'} mx-auto px-3 sm:px-6 pt-4`}>
         <motion.div
           key={activeTab}
           initial={{ opacity: 0, y: 6 }}
@@ -182,22 +226,34 @@ function AppShell() {
             )}
             {activeTab === 'analytics' && <AnalyticsView />}
             {activeTab === 'kiosk' && <KioskView />}
-            {activeTab === 'tv' && <TvDisplayView />}
+            {activeTab === 'tv' && (
+              <TvDisplayView
+                lockedCentreId={initialRoute.tab === 'tv' ? initialRoute.tvCentreId : null}
+                selectedCentreIdProp={tvCentreId}
+                onSelectCentreId={(id) => setTvCentreId(id)}
+                isFullscreen={tvFullscreen}
+                onToggleFullscreen={() => setTvFullscreen((v) => !v)}
+              />
+            )}
           </Suspense>
         </motion.div>
       </main>
 
-      <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
+      {!isLobbyFullscreen && (
+        <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
+      )}
 
       {/* Floating Voice Assistant Button (Marathi / Hindi / English) */}
-      <button
-        onClick={() => setVoiceOpen(true)}
-        className="fixed right-4 bottom-24 md:bottom-6 z-40 w-12 h-12 rounded-full bg-gradient-to-br from-sky-500 via-indigo-500 to-teal-500 text-white shadow-lg shadow-sky-500/30 flex items-center justify-center hover:brightness-110 active:scale-95 transition"
-        title="Voice Assistant (Marathi / Hindi / English)"
-        aria-label="Open Voice Assistant"
-      >
-        <Mic className="w-5 h-5" />
-      </button>
+      {!isLobbyFullscreen && (
+        <button
+          onClick={() => setVoiceOpen(true)}
+          className="fixed right-4 bottom-24 md:bottom-6 z-40 w-12 h-12 rounded-full bg-gradient-to-br from-sky-500 via-indigo-500 to-teal-500 text-white shadow-lg shadow-sky-500/30 flex items-center justify-center hover:brightness-110 active:scale-95 transition"
+          title="Voice Assistant (Marathi / Hindi / English)"
+          aria-label="Open Voice Assistant"
+        >
+          <Mic className="w-5 h-5" />
+        </button>
+      )}
 
       <VoiceAssistantModal
         open={voiceOpen}
