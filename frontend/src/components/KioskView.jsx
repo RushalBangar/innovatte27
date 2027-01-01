@@ -139,7 +139,7 @@ export default function KioskView() {
               >
                 {(centre?.departments || []).map((d) => (
                   <option key={d.id} value={d.id}>
-                    {tr(d.name, lang)} {d.available === false ? '(Unavailable)' : `(~${d.avgMins}m)`}
+                    {tr(d.name, lang)} {d.available === false ? `(${t.unavailable || 'Unavailable'})` : `(~${d.avgMins}m)`}
                   </option>
                 ))}
               </select>
@@ -148,8 +148,8 @@ export default function KioskView() {
                   <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
                   <span>
                     {!anyAvailable
-                      ? 'All doctors / services at this centre are currently marked unavailable.'
-                      : 'This doctor / service is currently unavailable. Please choose another available option.'}
+                      ? t.allUnavailableMsg
+                      : t.unavailableMsg}
                   </span>
                 </div>
               )}
@@ -206,12 +206,12 @@ export default function KioskView() {
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Generating Token...
+                  {t.generatingToken}
                 </>
               ) : selectedUnavailable || !anyAvailable ? (
                 <>
                   <ShieldAlert className="w-4 h-4" />
-                  Doctor / Service Unavailable
+                  {t.doctorUnavailableBtn}
                 </>
               ) : (
                 <>

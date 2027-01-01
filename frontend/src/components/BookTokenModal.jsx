@@ -152,7 +152,7 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
                       <span className="flex items-center gap-1.5 shrink-0">
                         {!isAvailable && (
                           <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 border border-rose-500/30">
-                            Unavailable
+                            {t.unavailable || 'Unavailable'}
                           </span>
                         )}
                         <span className="text-xs text-slate-500">~{dept.avgMins}{unitMin}</span>
@@ -166,8 +166,8 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
                   <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
                   <span>
                     {!anyAvailable
-                      ? 'All doctors / services at this centre are currently marked unavailable by the centre admin. Please check back later or choose another centre.'
-                      : 'This doctor / service is currently unavailable (marked by the centre admin). Please select another available option to book a token.'}
+                      ? t.allUnavailableMsg
+                      : t.unavailableMsg}
                   </span>
                 </div>
               )}
@@ -245,17 +245,17 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
               {confirmedToken ? (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  Token {confirmedToken.tokenNumber} Confirmed!
+                  {confirmedToken.tokenNumber} — {t.tokenConfirmed}
                 </>
               ) : submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Booking Token...
+                  {t.bookingToken}
                 </>
               ) : selectedUnavailable || !anyAvailable ? (
                 <>
                   <ShieldAlert className="w-4 h-4" />
-                  Doctor / Service Unavailable
+                  {t.doctorUnavailableBtn}
                 </>
               ) : (
                 <>

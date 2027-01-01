@@ -246,7 +246,7 @@ export default function MyTokenView({ onGoDiscover }) {
                   ) : (
                     <CheckCircle2 className="w-3.5 h-3.5" />
                   )}
-                  {busyAction === 'complete' ? 'Updating...' : t.markComplete}
+                  {busyAction === 'complete' ? t.updating : t.markComplete}
                 </button>
               ) : canAdvanceTurn ? (
                 <button
@@ -264,7 +264,7 @@ export default function MyTokenView({ onGoDiscover }) {
                   ) : (
                     <FastForward className="w-3.5 h-3.5" />
                   )}
-                  {busyAction === 'advance' ? 'Calling...' : t.advanceTurn}
+                  {busyAction === 'advance' ? t.calling : t.advanceTurn}
                 </button>
               ) : null}
               <button
@@ -277,7 +277,7 @@ export default function MyTokenView({ onGoDiscover }) {
                 ) : (
                   <XCircle className="w-3.5 h-3.5" />
                 )}
-                {busyAction === 'cancel' ? 'Cancelling...' : t.cancelToken}
+                {busyAction === 'cancel' ? t.cancelling : t.cancelToken}
               </button>
             </div>
           </motion.div>

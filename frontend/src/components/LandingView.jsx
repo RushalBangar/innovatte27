@@ -15,9 +15,10 @@ import {
   Globe,
 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
+import { tr } from '../data/translations';
 
 export default function LandingView({ onEnterApp, onOpenAdmin }) {
-  const { t } = useQueue();
+  const { t, lang } = useQueue();
   const steps = [
     { num: '01', title: t.step1Title, desc: t.step1Desc },
     { num: '02', title: t.step2Title, desc: t.step2Desc },
@@ -104,7 +105,7 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
                     OPD-024
                   </p>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Apollo Hospitals Nashik · Counter 2
+                    {tr('Apollo Hospitals Nashik', lang)} · {tr('Counter', lang)} 2
                   </p>
                 </div>
                 <div className="text-right">
