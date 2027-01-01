@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Star,
   Volume2,
+  Loader2,
 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 import { tr } from '../data/translations';
@@ -36,6 +37,17 @@ export default function MyTokenView({ onGoDiscover }) {
   const [alertsGranted, setAlertsGranted] = useState(
     typeof Notification !== 'undefined' && Notification.permission === 'granted'
   );
+  const [busyAction, setBusyAction] = useState(null); // 'cancel' | 'complete' | 'advance'
+
+  const runAction = async (key, fn) => {
+    if (busyAction) return;
+    setBusyAction(key);
+    try {
+      await fn();
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   const canAdvanceTurn =
     connectionStatus !== 'live' ||
@@ -225,30 +237,47 @@ export default function MyTokenView({ onGoDiscover }) {
             <div className={`mt-5 grid gap-2.5 ${activeUserToken.status === 'serving' || canAdvanceTurn ? 'grid-cols-2' : 'grid-cols-1'}`}>
               {activeUserToken.status === 'serving' ? (
                 <button
-                  onClick={() => completeActiveUserToken(activeUserToken.id)}
-                  className="py-2.5 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs font-bold text-emerald-800 hover:bg-emerald-500/25 transition flex items-center justify-center gap-1.5"
+                  disabled={Boolean(busyAction)}
+                  onClick={() => runAction('complete', () => completeActiveUserToken(activeUserToken.id))}
+                  className="py-2.5 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs font-bold text-emerald-800 hover:bg-emerald-500/25 disabled:opacity-60 transition flex items-center justify-center gap-1.5"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  {t.markComplete}
+                  {busyAction === 'complete' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
+                  {busyAction === 'complete' ? 'Updating...' : t.markComplete}
                 </button>
               ) : canAdvanceTurn ? (
                 <button
+                  disabled={Boolean(busyAction)}
                   onClick={() =>
-                    advanceCounter(activeUserToken.centreId, activeUserToken.counterId, 'completed')
+                    runAction('advance', () =>
+                      advanceCounter(activeUserToken.centreId, activeUserToken.counterId, 'completed')
+                    )
                   }
-                  className="py-2.5 px-3 rounded-xl glass-pill text-xs font-bold text-sky-700 hover:bg-sky-500/15 transition flex items-center justify-center gap-1.5"
+                  className="py-2.5 px-3 rounded-xl glass-pill text-xs font-bold text-sky-700 hover:bg-sky-500/15 disabled:opacity-60 transition flex items-center justify-center gap-1.5"
                   title="Advance queue (operator / offline preview)"
                 >
-                  <FastForward className="w-3.5 h-3.5" />
-                  {t.advanceTurn}
+                  {busyAction === 'advance' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <FastForward className="w-3.5 h-3.5" />
+                  )}
+                  {busyAction === 'advance' ? 'Calling...' : t.advanceTurn}
                 </button>
               ) : null}
               <button
-                onClick={() => cancelToken(activeUserToken.id)}
-                className="py-2.5 px-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-bold text-rose-700 hover:bg-rose-500/20 transition flex items-center justify-center gap-1.5"
+                disabled={Boolean(busyAction)}
+                onClick={() => runAction('cancel', () => cancelToken(activeUserToken.id))}
+                className="py-2.5 px-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-bold text-rose-700 hover:bg-rose-500/20 disabled:opacity-60 transition flex items-center justify-center gap-1.5"
               >
-                <XCircle className="w-3.5 h-3.5" />
-                {t.cancelToken}
+                {busyAction === 'cancel' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <XCircle className="w-3.5 h-3.5" />
+                )}
+                {busyAction === 'cancel' ? 'Cancelling...' : t.cancelToken}
               </button>
             </div>
           </motion.div>

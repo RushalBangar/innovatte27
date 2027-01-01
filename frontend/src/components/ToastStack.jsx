@@ -7,7 +7,7 @@ export default function ToastStack() {
   const { toasts } = useQueue();
 
   return (
-    <div className="fixed top-20 right-3 left-3 sm:left-auto sm:w-80 z-50 pointer-events-none space-y-2">
+    <div className="fixed top-20 right-3 left-3 sm:left-auto sm:w-80 z-[70] pointer-events-none space-y-2">
       <AnimatePresence>
         {toasts.map((toast) => {
           const Icon =

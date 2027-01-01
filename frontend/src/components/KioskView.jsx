@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
-import { MonitorSmartphone, Printer, CheckCircle2, RotateCcw, ShieldAlert } from 'lucide-react';
+import { MonitorSmartphone, Printer, CheckCircle2, RotateCcw, ShieldAlert, Loader2 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 import { tr } from '../data/translations';
 
@@ -19,6 +19,8 @@ export default function KioskView() {
   const [visitorName, setVisitorName] = useState('');
   const [priority, setPriority] = useState('standard');
   const [issuedToken, setIssuedToken] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     setDepartmentId(firstAvailableDeptId(centre));
@@ -30,17 +32,24 @@ export default function KioskView() {
 
   const handleIssue = async (e) => {
     e.preventDefault();
-    if (!centre || selectedUnavailable || !anyAvailable) return;
-    const created = await bookToken({
-      centreId: centre.id,
-      departmentId,
-      visitorName: visitorName.trim() || 'Walk-in Visitor',
-      priority,
-      isWalkIn: true,
-    });
-    if (created) {
-      setIssuedToken(created);
-      setVisitorName('');
+    if (!centre || selectedUnavailable || !anyAvailable || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      const created = await bookToken({
+        centreId: centre.id,
+        departmentId,
+        visitorName: visitorName.trim() || 'Walk-in Visitor',
+        priority,
+        isWalkIn: true,
+      });
+      if (created) {
+        setIssuedToken(created);
+        setVisitorName('');
+      }
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -191,13 +200,25 @@ export default function KioskView() {
 
             <button
               type="submit"
-              disabled={Boolean(selectedUnavailable || !anyAvailable)}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-500 to-sky-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md shadow-teal-500/20 hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed transition"
+              disabled={Boolean(selectedUnavailable || !anyAvailable || submitting)}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-500 to-sky-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md shadow-teal-500/20 hover:brightness-110 disabled:opacity-65 disabled:cursor-not-allowed transition"
             >
-              <CheckCircle2 className="w-4 h-4" />
-              {selectedUnavailable || !anyAvailable
-                ? 'Doctor / Service Unavailable'
-                : t.generateWalkIn}
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Generating Token...
+                </>
+              ) : selectedUnavailable || !anyAvailable ? (
+                <>
+                  <ShieldAlert className="w-4 h-4" />
+                  Doctor / Service Unavailable
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  {t.generateWalkIn}
+                </>
+              )}
             </button>
           </form>
         )}

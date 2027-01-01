@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Sparkles, Clock, ShieldAlert, CheckCircle2, UserCheck } from 'lucide-react';
+import { X, Sparkles, Clock, ShieldAlert, CheckCircle2, UserCheck, Loader2 } from 'lucide-react';
 import { predictWaitAndCounter } from '../data/mockData';
 import { useQueue } from '../context/QueueContext';
 import { tr } from '../data/translations';
@@ -16,12 +16,18 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
   const [departmentId, setDepartmentId] = useState(firstAvailableId(centre));
   const [priority, setPriority] = useState('standard');
   const [visitorName, setVisitorName] = useState(user.name === 'Guest Citizen' ? '' : user.name);
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmedToken, setConfirmedToken] = useState(null);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     if (centre) {
       setDepartmentId(firstAvailableId(centre));
       setPriority('standard');
       setVisitorName(user.name && user.name !== 'Guest Citizen' ? user.name : '');
+      setSubmitting(false);
+      setConfirmedToken(null);
+      submittingRef.current = false;
     }
   }, [centre?.id, user.name]);
 
@@ -41,16 +47,29 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
 
   const handleConfirm = async (e) => {
     e.preventDefault();
-    if (selectedUnavailable || !anyAvailable) return;
-    const created = await bookToken({
-      centreId: centre.id,
-      departmentId,
-      visitorName: visitorName.trim() || user.name,
-      priority,
-    });
-    if (created) {
-      onBooked?.(created);
-      onClose();
+    if (selectedUnavailable || !anyAvailable || submittingRef.current) return;
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      const created = await bookToken({
+        centreId: centre.id,
+        departmentId,
+        visitorName: visitorName.trim() || user.name,
+        priority,
+      });
+      if (created) {
+        setConfirmedToken(created);
+        setTimeout(() => {
+          onBooked?.(created);
+          onClose();
+        }, 700);
+      } else {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
+    } catch {
+      submittingRef.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -216,13 +235,34 @@ export default function BookTokenModal({ centre, onClose, onBooked }) {
 
             <button
               type="submit"
-              disabled={Boolean(selectedUnavailable || !anyAvailable)}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500 text-white font-extrabold text-sm shadow-md shadow-sky-500/25 hover:brightness-110 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed transition flex items-center justify-center gap-2"
+              disabled={Boolean(selectedUnavailable || !anyAvailable || submitting || confirmedToken)}
+              className={`w-full py-3.5 rounded-2xl text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2 disabled:cursor-not-allowed ${
+                confirmedToken
+                  ? 'bg-emerald-600 shadow-emerald-500/25'
+                  : 'bg-gradient-to-r from-sky-500 via-indigo-500 to-teal-500 shadow-sky-500/25 hover:brightness-110 active:scale-[0.99] disabled:opacity-65'
+              }`}
             >
-              <CheckCircle2 className="w-4 h-4" />
-              {selectedUnavailable || !anyAvailable
-                ? 'Doctor / Service Unavailable'
-                : t.bookToken}
+              {confirmedToken ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  Token {confirmedToken.tokenNumber} Confirmed!
+                </>
+              ) : submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Booking Token...
+                </>
+              ) : selectedUnavailable || !anyAvailable ? (
+                <>
+                  <ShieldAlert className="w-4 h-4" />
+                  Doctor / Service Unavailable
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  {t.bookToken}
+                </>
+              )}
             </button>
           </form>
         </motion.div>

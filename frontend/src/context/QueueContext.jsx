@@ -129,6 +129,7 @@ export function QueueProvider({ children }) {
     modelInfo: 'Client preview (connecting to scikit-learn API...)',
   });
   const backendOnlineRef = useRef(false);
+  const bookInFlightRef = useRef(false);
 
   const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
 
@@ -306,48 +307,50 @@ export function QueueProvider({ children }) {
 
   const bookToken = useCallback(
     async ({ centreId, departmentId, visitorName, priority = 'standard', isWalkIn = false }) => {
+      if (bookInFlightRef.current) return null;
       const centre = centres.find((c) => c.id === centreId);
       if (!centre) return null;
-
-      if (backendOnlineRef.current) {
-        try {
-          const result = await api.bookToken({
-            centreId,
-            departmentId,
-            visitorName: visitorName || user.name,
-            priority,
-            isWalkIn,
-          });
-          const newToken = result.token;
-          setTokens((prev) =>
-            prev.some((tk) => tk.id === newToken.id) ? prev : [...prev, newToken]
-          );
-          if (result.centres) setCentres(result.centres);
-          if (result.sms) {
-            setSmsLog((prev) =>
-              prev.some((s) => s.id === result.sms.id) ? prev : [result.sms, ...prev]
+      bookInFlightRef.current = true;
+      try {
+        if (backendOnlineRef.current) {
+          try {
+            const result = await api.bookToken({
+              centreId,
+              departmentId,
+              visitorName: visitorName || user.name,
+              priority,
+              isWalkIn,
+            });
+            const newToken = result.token;
+            setTokens((prev) =>
+              prev.some((tk) => tk.id === newToken.id) ? prev : [...prev, newToken]
             );
-          }
-          if (!isWalkIn) {
-            setActiveUserTokenId(newToken.id);
-          }
-          pushToast(
-            `Token ${newToken.tokenNumber} Confirmed`,
-            `Assigned to Counter ${newToken.counterId} · AI Est. ${newToken.estMinWait}-${newToken.estMaxWait} mins`,
-            'success'
-          );
-          refreshAnalytics();
-          return newToken;
-        } catch (err) {
-          // If backend rejects unauthenticated citizen in emergency/guest mode, fall back to instant local token
-          if (!String(err.message || '').toLowerCase().includes('401') &&
-              !String(err.message || '').toLowerCase().includes('auth') &&
-              !String(err.message || '').toLowerCase().includes('token')) {
-            pushToast('Booking Error', err.message, 'warning');
-            return null;
+            if (result.centres) setCentres(result.centres);
+            if (result.sms) {
+              setSmsLog((prev) =>
+                prev.some((s) => s.id === result.sms.id) ? prev : [result.sms, ...prev]
+              );
+            }
+            if (!isWalkIn) {
+              setActiveUserTokenId(newToken.id);
+            }
+            pushToast(
+              `Token ${newToken.tokenNumber} Confirmed`,
+              `Assigned to Counter ${newToken.counterId} · AI Est. ${newToken.estMinWait}-${newToken.estMaxWait} mins`,
+              'success'
+            );
+            refreshAnalytics();
+            return newToken;
+          } catch (err) {
+            if (
+              !String(err.message || '').toLowerCase().includes('401') &&
+              !String(err.message || '').toLowerCase().includes('auth')
+            ) {
+              pushToast('Booking Error', err.message, 'warning');
+              return null;
+            }
           }
         }
-      }
 
       // Local fallback when backend is offline
       const dept =
@@ -442,6 +445,9 @@ export function QueueProvider({ children }) {
       );
 
       return newToken;
+      } finally {
+        bookInFlightRef.current = false;
+      }
     },
     [centres, tokens, user.name, pushToast, refreshAnalytics]
   );
