@@ -385,8 +385,8 @@ class QueueRepository:
         if not counter:
             raise ValueError(f"Counter '{counter_id}' not found")
 
-        new_current = next_token["tokenNumber"] if next_token else counter["currentToken"]
-        new_queue_count = max(0, int(counter["queueCount"]) - 1)
+        new_current = next_token["tokenNumber"] if next_token else "0"
+        new_queue_count = max(0, int(counter["queueCount"]) - 1) if next_token else 0
         next_status = "no-show" if outcome == "no-show" else "serving"
         served_at_ms = int(time.time() * 1000) if next_status == "serving" else None
 

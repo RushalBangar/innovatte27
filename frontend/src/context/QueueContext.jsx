@@ -514,8 +514,8 @@ export function QueueProvider({ children }) {
             );
           } else {
             pushToast(
-              `Counter ${counterId} Advanced`,
-              'Queue count updated & AI recalculated.',
+              `Counter ${counterId} Cleared`,
+              'No one waiting — Serving reset to 0.',
               'info'
             );
           }
@@ -542,8 +542,8 @@ export function QueueProvider({ children }) {
               if (cnt.id !== counterId) return cnt;
               return {
                 ...cnt,
-                currentToken: nextToken ? nextToken.tokenNumber : cnt.currentToken,
-                queueCount: Math.max(0, cnt.queueCount - 1),
+                currentToken: nextToken ? nextToken.tokenNumber : '0',
+                queueCount: nextToken ? Math.max(0, cnt.queueCount - 1) : 0,
               };
             }),
           };
