@@ -127,7 +127,7 @@ export default function SuperAdminView() {
     setUser({
       name: admin.name,
       email: admin.email,
-      provider: 'Firebase OAuth',
+      provider: 'Supabase Auth',
       assignedCentreId: admin.centreId,
     });
     setRole('admin');

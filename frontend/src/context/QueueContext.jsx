@@ -90,7 +90,7 @@ export function QueueProvider({ children }) {
     saved?.user || {
       name: 'Aarav Sharma',
       email: 'aarav.sharma@queueless.in',
-      provider: 'Firebase OAuth',
+      provider: 'Supabase Auth',
       assignedCentreId: 'hosp-1',
     }
   );

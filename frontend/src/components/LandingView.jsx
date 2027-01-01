@@ -104,7 +104,7 @@ export default function LandingView({ onEnterApp, onOpenAdmin }) {
                     OPD-024
                   </p>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    District Civil Hospital · Counter 2
+                    Apollo Hospitals Nashik · Counter 2
                   </p>
                 </div>
                 <div className="text-right">

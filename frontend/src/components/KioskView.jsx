@@ -1,24 +1,39 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
-import { MonitorSmartphone, Printer, CheckCircle2, RotateCcw } from 'lucide-react';
+import { MonitorSmartphone, Printer, CheckCircle2, RotateCcw, ShieldAlert } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 import { tr } from '../data/translations';
 
 export default function KioskView() {
   const { centres, bookToken, t, lang } = useQueue();
-  const [centreId, setCentreId] = useState(centres[0].id);
+  const [centreId, setCentreId] = useState(centres[0]?.id || '');
+  const centre = centres.find((c) => c.id === centreId) || centres[0];
+
+  const firstAvailableDeptId = (c) =>
+    c?.departments?.find((d) => d.available !== false)?.id ||
+    c?.departments?.[0]?.id ||
+    '';
+
+  const [departmentId, setDepartmentId] = useState(firstAvailableDeptId(centre));
   const [visitorName, setVisitorName] = useState('');
   const [priority, setPriority] = useState('standard');
   const [issuedToken, setIssuedToken] = useState(null);
 
-  const centre = centres.find((c) => c.id === centreId) || centres[0];
+  useEffect(() => {
+    setDepartmentId(firstAvailableDeptId(centre));
+  }, [centre?.id]);
+
+  const selectedDept = centre?.departments?.find((d) => d.id === departmentId);
+  const selectedUnavailable = selectedDept && selectedDept.available === false;
+  const anyAvailable = centre?.departments?.some((d) => d.available !== false);
 
   const handleIssue = async (e) => {
     e.preventDefault();
+    if (!centre || selectedUnavailable || !anyAvailable) return;
     const created = await bookToken({
       centreId: centre.id,
-      departmentId: centre.departments[0].id,
+      departmentId,
       visitorName: visitorName.trim() || 'Walk-in Visitor',
       priority,
       isWalkIn: true,
@@ -106,6 +121,33 @@ export default function KioskView() {
 
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                {t.selectService || 'Doctor / Service'}
+              </label>
+              <select
+                value={departmentId}
+                onChange={(e) => setDepartmentId(e.target.value)}
+                className="w-full glass-input rounded-xl px-3.5 py-3 text-sm font-semibold"
+              >
+                {(centre?.departments || []).map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {tr(d.name, lang)} {d.available === false ? '(Unavailable)' : `(~${d.avgMins}m)`}
+                  </option>
+                ))}
+              </select>
+              {(selectedUnavailable || !anyAvailable) && (
+                <div className="mt-2 rounded-xl bg-rose-500/12 border border-rose-500/35 px-3 py-2 text-[11px] text-rose-800 flex items-start gap-2 font-medium">
+                  <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
+                  <span>
+                    {!anyAvailable
+                      ? 'All doctors / services at this centre are currently marked unavailable.'
+                      : 'This doctor / service is currently unavailable. Please choose another available option.'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">
                 Visitor Name (or Phone)
               </label>
               <input
@@ -149,10 +191,13 @@ export default function KioskView() {
 
             <button
               type="submit"
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-500 to-sky-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md shadow-teal-500/20 hover:brightness-110 transition"
+              disabled={Boolean(selectedUnavailable || !anyAvailable)}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-500 to-sky-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md shadow-teal-500/20 hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed transition"
             >
               <CheckCircle2 className="w-4 h-4" />
-              {t.generateWalkIn}
+              {selectedUnavailable || !anyAvailable
+                ? 'Doctor / Service Unavailable'
+                : t.generateWalkIn}
             </button>
           </form>
         )}

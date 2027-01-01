@@ -253,6 +253,10 @@ class QueueRepository:
             "counterId": assigned["id"],
             "visitorName": visitor_name or "Citizen Visitor",
             "priority": priority,
+            "priorityStatus": "pending" if priority != "standard" else "none",
+            "checkedIn": bool(is_walk_in),
+            "checkInBeforeAhead": 10,
+            "missedCount": 0,
             "status": "waiting",
             "noShowRisk": ai["noShowRisk"],
             "bookedAt": booked_at,
@@ -285,6 +289,10 @@ class QueueRepository:
                     "counter_id": new_token["counterId"],
                     "visitor_name": new_token["visitorName"],
                     "priority": new_token["priority"],
+                    "priority_status": new_token["priorityStatus"],
+                    "checked_in": new_token["checkedIn"],
+                    "check_in_before_ahead": new_token["checkInBeforeAhead"],
+                    "missed_count": new_token["missedCount"],
                     "status": new_token["status"],
                     "no_show_risk": new_token["noShowRisk"],
                     "booked_at": new_token["bookedAt"],
@@ -323,6 +331,9 @@ class QueueRepository:
         target = next((tk for tk in tokens if tk["id"] == token_id), None)
         if not target:
             return None
+        # Prevent double-decrementing queue_count if already cancelled/serving/completed
+        if target["status"] != "waiting":
+            return {"token": target, "centres": self.get_centres(), "tokens": tokens}
 
         if self.mode == "supabase" and self.client:
             self.client.table("queue_tokens").update({"status": "cancelled"}).eq(
@@ -389,6 +400,18 @@ class QueueRepository:
         avg_per_person = max(2.0, float(recalc.get("midWait", 5)) / max(1, int(recalc.get("peopleAhead", 1))))
 
         if self.mode == "supabase" and self.client:
+            # Mark any previously serving token at this counter as completed
+            for prev_tk in tokens:
+                if (
+                    prev_tk["centreId"] == centre_id
+                    and prev_tk["counterId"] == counter_id
+                    and prev_tk["status"] == "serving"
+                    and (not next_token or prev_tk["id"] != next_token["id"])
+                ):
+                    self.client.table("queue_tokens").update({"status": "completed"}).eq(
+                        "id", prev_tk["id"]
+                    ).execute()
+
             self.client.table("counters").update(
                 {"current_token": new_current, "queue_count": new_queue_count}
             ).eq("id", counter_id).eq("centre_id", centre_id).execute()
@@ -429,6 +452,8 @@ class QueueRepository:
             for tk in waiting:
                 if next_token and tk["id"] == next_token["id"]:
                     continue
+                if tk["counterId"] != counter_id:
+                    continue
                 new_ahead = max(0, int(tk.get("peopleAhead") or 3) - 1)
                 self.client.table("queue_tokens").update(
                     {
@@ -444,13 +469,21 @@ class QueueRepository:
                         if cnt["id"] == counter_id:
                             cnt["currentToken"] = new_current
                             cnt["queueCount"] = new_queue_count
+            for tk in self.tokens:
+                if (
+                    tk["centreId"] == centre_id
+                    and tk["counterId"] == counter_id
+                    and tk["status"] == "serving"
+                    and (not next_token or tk["id"] != next_token["id"])
+                ):
+                    tk["status"] = "completed"
             if next_token:
                 for tk in self.tokens:
                     if tk["id"] == next_token["id"]:
                         tk["status"] = next_status
                         if served_at_ms:
                             tk["servedAt"] = served_at_ms
-                    elif tk["status"] == "waiting" and tk["centreId"] == centre_id:
+                    elif tk["status"] == "waiting" and tk["centreId"] == centre_id and tk["counterId"] == counter_id:
                         new_ahead = max(0, int(tk.get("peopleAhead") or 3) - 1)
                         tk["peopleAhead"] = new_ahead
                         tk["estMinWait"] = max(1, int(round(new_ahead * avg_per_person * 0.85)))
@@ -508,9 +541,16 @@ class QueueRepository:
     def rate_token(self, token_id: str, rating: int) -> Optional[dict[str, Any]]:
         if self.mode == "supabase" and self.client:
             try:
-                self.client.table("queue_tokens").update({"rating": rating}).eq("id", token_id).execute()
-            except Exception:
-                pass
+                res = (
+                    self.client.table("queue_tokens")
+                    .update({"rating": rating})
+                    .eq("id", token_id)
+                    .execute()
+                )
+                if res.data:
+                    return {"token": {"id": token_id, "rating": rating}}
+            except Exception as exc:
+                logger.warning("Supabase rate_token failed (%s).", exc)
         for tk in self.tokens:
             if tk["id"] == token_id:
                 tk["rating"] = rating
@@ -520,11 +560,11 @@ class QueueRepository:
     def check_in_token(self, token_id: str) -> Optional[dict[str, Any]]:
         if self.mode == "supabase" and self.client:
             self.client.table("queue_tokens").update({"checked_in": True}).eq("id", token_id).execute()
-            return {"tokens": self.get_tokens()}
+            return {"tokens": self.get_tokens(), "centres": self.get_centres()}
         for tk in self.tokens:
             if tk["id"] == token_id:
                 tk["checkedIn"] = True
-                return {"tokens": self.get_tokens()}
+                return {"tokens": self.get_tokens(), "centres": self.get_centres()}
         return None
 
     def set_token_priority(self, token_id: str, approved: bool) -> Optional[dict[str, Any]]:
@@ -538,12 +578,12 @@ class QueueRepository:
             self.client.table("queue_tokens").update(
                 {"priority_status": new_priority_status, "priority": new_priority}
             ).eq("id", token_id).execute()
-            return {"tokens": self.get_tokens()}
+            return {"tokens": self.get_tokens(), "centres": self.get_centres()}
         for tk in self.tokens:
             if tk["id"] == token_id:
                 tk["priorityStatus"] = new_priority_status
                 tk["priority"] = new_priority
-                return {"tokens": self.get_tokens()}
+                return {"tokens": self.get_tokens(), "centres": self.get_centres()}
         return None
 
     def requeue_token(self, token_id: str) -> Optional[dict[str, Any]]:
@@ -551,6 +591,7 @@ class QueueRepository:
         target = next((tk for tk in tokens if tk["id"] == token_id), None)
         if not target:
             return None
+        was_waiting = target["status"] == "waiting"
         new_missed = int(target.get("missedCount", 0)) + 1
         if self.mode == "supabase" and self.client:
             self.client.table("queue_tokens").update(
@@ -561,14 +602,33 @@ class QueueRepository:
                     "missed_count": new_missed,
                 }
             ).eq("id", token_id).execute()
-            return {"tokens": self.get_tokens()}
+            if not was_waiting:
+                cnt_resp = (
+                    self.client.table("counters")
+                    .select("queue_count")
+                    .eq("id", target["counterId"])
+                    .eq("centre_id", target["centreId"])
+                    .limit(1)
+                    .execute()
+                )
+                if cnt_resp.data:
+                    self.client.table("counters").update(
+                        {"queue_count": int(cnt_resp.data[0]["queue_count"]) + 1}
+                    ).eq("id", target["counterId"]).eq("centre_id", target["centreId"]).execute()
+            return {"tokens": self.get_tokens(), "centres": self.get_centres()}
         for tk in self.tokens:
             if tk["id"] == token_id:
                 tk["status"] = "waiting"
                 tk["checkedIn"] = True
                 tk["peopleAhead"] = 3
                 tk["missedCount"] = new_missed
-                return {"tokens": self.get_tokens()}
+                if not was_waiting:
+                    for c in self.centres:
+                        if c["id"] == tk["centreId"]:
+                            for cnt in c["counters"]:
+                                if cnt["id"] == tk["counterId"]:
+                                    cnt["queueCount"] += 1
+                return {"tokens": self.get_tokens(), "centres": self.get_centres()}
         return None
 
     def create_centre(

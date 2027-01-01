@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   Star,
   Volume2,
-  Timer,
 } from 'lucide-react';
 import { useQueue } from '../context/QueueContext';
 import { tr } from '../data/translations';
@@ -22,6 +21,8 @@ export default function MyTokenView({ onGoDiscover }) {
     activeUserToken,
     tokens,
     centres,
+    user,
+    connectionStatus,
     t,
     lang,
     cancelToken,
@@ -35,26 +36,11 @@ export default function MyTokenView({ onGoDiscover }) {
   const [alertsGranted, setAlertsGranted] = useState(
     typeof Notification !== 'undefined' && Notification.permission === 'granted'
   );
-  const [graceSecondsLeft, setGraceSecondsLeft] = useState(300);
 
-  // Live 5:00 grace-period countdown when token is 'serving'
-  useEffect(() => {
-    if (!activeUserToken || activeUserToken.status !== 'serving') {
-      setGraceSecondsLeft(300);
-      return;
-    }
-    const calcRemaining = () => {
-      const elapsed = activeUserToken.servedAt
-        ? Math.floor((Date.now() - activeUserToken.servedAt) / 1000)
-        : 0;
-      return Math.max(0, 300 - elapsed);
-    };
-    setGraceSecondsLeft(calcRemaining());
-    const timer = setInterval(() => {
-      setGraceSecondsLeft(calcRemaining());
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [activeUserToken]);
+  const canAdvanceTurn =
+    connectionStatus !== 'live' ||
+    user?.authRole === 'admin' ||
+    user?.authRole === 'super_admin';
 
   const handleEnableAlerts = async () => {
     const ok = await requestAlertsPermission();
@@ -65,12 +51,6 @@ export default function MyTokenView({ onGoDiscover }) {
     .filter((tk) => tk.status === 'completed' || tk.status === 'cancelled')
     .slice(-4)
     .reverse();
-
-  const formatTimer = (secs) => {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  };
 
   const centre = activeUserToken
     ? centres.find((c) => c.id === activeUserToken.centreId)
@@ -202,7 +182,7 @@ export default function MyTokenView({ onGoDiscover }) {
               <div className="rounded-2xl bg-white/65 border border-slate-200/80 p-3">
                 <p className="text-[11px] text-slate-500">{t.currentlyServing}</p>
                 <p className="text-lg font-extrabold text-emerald-600 mt-0.5">
-                  {counter?.currentToken || 'OPD-015'}
+                  {counter?.currentToken || '-'}
                 </p>
               </div>
               <div className="rounded-2xl bg-white/65 border border-slate-200/80 p-3">
@@ -242,7 +222,7 @@ export default function MyTokenView({ onGoDiscover }) {
             )}
 
             {/* Actions */}
-            <div className="mt-5 grid grid-cols-2 gap-2.5">
+            <div className={`mt-5 grid gap-2.5 ${activeUserToken.status === 'serving' || canAdvanceTurn ? 'grid-cols-2' : 'grid-cols-1'}`}>
               {activeUserToken.status === 'serving' ? (
                 <button
                   onClick={() => completeActiveUserToken(activeUserToken.id)}
@@ -251,18 +231,18 @@ export default function MyTokenView({ onGoDiscover }) {
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   {t.markComplete}
                 </button>
-              ) : (
+              ) : canAdvanceTurn ? (
                 <button
                   onClick={() =>
                     advanceCounter(activeUserToken.centreId, activeUserToken.counterId, 'completed')
                   }
                   className="py-2.5 px-3 rounded-xl glass-pill text-xs font-bold text-sky-700 hover:bg-sky-500/15 transition flex items-center justify-center gap-1.5"
-                  title="Preview next turn"
+                  title="Advance queue (operator / offline preview)"
                 >
                   <FastForward className="w-3.5 h-3.5" />
                   {t.advanceTurn}
                 </button>
-              )}
+              ) : null}
               <button
                 onClick={() => cancelToken(activeUserToken.id)}
                 className="py-2.5 px-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs font-bold text-rose-700 hover:bg-rose-500/20 transition flex items-center justify-center gap-1.5"
