@@ -75,6 +75,7 @@ function AppShell() {
   const [activeTab, setActiveTab] = useState(initialRoute.tab);
   const [tvCentreId, setTvCentreId] = useState(initialRoute.tvCentreId);
   const [tvFullscreen, setTvFullscreen] = useState(initialRoute.isFullscreen);
+  const [discoverCategory, setDiscoverCategory] = useState('all');
   const [bookingCentre, setBookingCentre] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
@@ -191,7 +192,11 @@ function AppShell() {
             />
           )}
           {activeTab === 'discover' && (
-            <DiscoverView onSelectCentre={(c) => setBookingCentre(c)} />
+            <DiscoverView
+              onSelectCentre={(c) => setBookingCentre(c)}
+              selectedCategory={discoverCategory}
+              onCategoryChange={setDiscoverCategory}
+            />
           )}
           {activeTab === 'token' && (
             <MyTokenView onGoDiscover={() => setActiveTab('discover')} />
@@ -259,6 +264,7 @@ function AppShell() {
       <VoiceAssistantModal
         open={voiceOpen}
         onClose={() => setVoiceOpen(false)}
+        onFilterCategory={(cat) => setDiscoverCategory(cat)}
         onNavigate={(tab) => {
           setRole(tab === 'analytics' ? 'analytics' : 'citizen');
           setActiveTab(tab);

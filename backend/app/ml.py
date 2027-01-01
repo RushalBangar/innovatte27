@@ -283,6 +283,23 @@ class QueueMLEngine:
             half_width = max(2.0, float(self.conformal_q80))
 
         total_ahead = sum(int(c["queueCount"]) for c in open_counters)
+        if int(recommended["queueCount"]) == 0:
+            return {
+                "minWait": 0,
+                "maxWait": 0,
+                "midWait": 0,
+                "confidence": int(round(self.empirical_coverage_pct)),
+                "recommendedCounter": recommended,
+                "peopleAhead": 0,
+                "noShowRisk": self.predict_no_show_risk(
+                    0, priority=priority, hour=hr, is_walk_in=is_walk_in
+                ),
+                "model": (
+                    "RandomForestRegressor+LogisticRegression"
+                    if SKLEARN_AVAILABLE
+                    else "NumPyRidge+LogisticFallback"
+                ),
+            }
         if priority in ("elderly", "pwd"):
             effective_ahead = max(1, int(recommended["queueCount"] * 0.45))
         else:

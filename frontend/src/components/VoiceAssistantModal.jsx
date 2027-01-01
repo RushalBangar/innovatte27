@@ -99,6 +99,19 @@ export default function VoiceAssistantModal({ open, onClose, onNavigate, onFilte
       speak(msg);
       return;
     }
+    if (
+      q.includes('rto') ||
+      q.includes('govt') ||
+      q.includes('government') ||
+      q.includes('सरकारी')
+    ) {
+      onFilterCategory?.('govt');
+      onNavigate?.('discover');
+      const msg = 'Showing government and RTO offices.';
+      setReply(msg);
+      speak(msg);
+      return;
+    }
     if (q.includes('least') || q.includes('low') || q.includes('भीड़') || q.includes('गर्दी')) {
       const active = centres.filter((c) => c.active !== false);
       const best = [...active].sort(

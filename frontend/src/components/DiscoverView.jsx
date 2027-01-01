@@ -54,12 +54,21 @@ const CROWD_STYLES = {
   Low: 'bg-emerald-500/12 text-emerald-700 border-emerald-500/25',
 };
 
-export default function DiscoverView({ onSelectCentre }) {
+export default function DiscoverView({
+  onSelectCentre,
+  selectedCategory = null,
+  onCategoryChange = null,
+}) {
   const { centres, t, lang } = useQueue();
   const unitMin = lang === 'en' ? 'm' : 'मि.';
   const unitKm = lang === 'en' ? 'km' : 'कि.मी.';
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('all');
+  const [localCategory, setLocalCategory] = useState('all');
+  const category = selectedCategory ?? localCategory;
+  const setCategory = (next) => {
+    setLocalCategory(next);
+    if (onCategoryChange) onCategoryChange(next);
+  };
   const [viewMode, setViewMode] = useState('list'); // 'list' | 'map' | 'compare'
 
   const categories = [

@@ -631,6 +631,16 @@ export function predictWaitAndCounter(centre, priority = 'standard') {
   const recommendedCounter = sorted[0];
 
   const totalAhead = openCounters.reduce((acc, c) => acc + c.queueCount, 0);
+  if (recommendedCounter.queueCount === 0) {
+    return {
+      minWait: 0,
+      maxWait: 0,
+      midWait: 0,
+      confidence: 94,
+      recommendedCounter,
+      peopleAhead: 0,
+    };
+  }
   const effectiveAhead =
     priority === 'emergency'
       ? 0

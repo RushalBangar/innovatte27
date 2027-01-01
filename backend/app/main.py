@@ -98,10 +98,11 @@ async def bootstrap(user: dict = Depends(verify_guest_or_user)):
     all_tokens = repo.get_tokens()
     # Protect citizen PII: guests receive queue positions without other visitors' SMS logs
     visible_sms = repo.get_sms_log() if is_operator else []
-    if not is_operator and user.get("uid"):
+    if not is_operator:
+        uid = user.get("uid")
         visible_tokens = [
             tk for tk in all_tokens
-            if tk.get("userUid") == user["uid"] or tk.get("status") == "waiting"
+            if (uid and tk.get("userUid") == uid) or tk.get("status") in ("waiting", "serving")
         ]
     else:
         visible_tokens = all_tokens
